@@ -840,13 +840,15 @@ input[aria-invalid="true"] {
   color: var(--blue);
 }
 .shelf-row .delete-food {
-  color: #a32632;
-  border-color: #e6c6c9;
-  background: #fff7f8;
+  color: var(--muted);
+  border-color: var(--line);
+  background: white;
 }
-#shelf-list .shelf-row .delete-food:hover {
-  background: #fce8ea;
-  border-color: #d49299;
+#shelf-list .shelf-row .delete-food:hover,
+#shelf-list .shelf-row .delete-food:focus-visible {
+  color: #a32632;
+  background: #fff5f6;
+  border-color: #dfa3aa;
 }
 .brand {
   line-height: 1.08;
