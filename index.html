@@ -105,47 +105,55 @@
             ><span class="toggle" aria-hidden="true">+</span>
           </summary>
           <div class="working">
-            <h2>Count it step by step</h2>
-            <p id="counts"></p>
-            <section class="lesson">
-              <h3>Fundamental Counting Principle</h3>
-              <p>Multiply the number of choices in each category.</p>
-              <p class="formula">Formula: Total Meals = Mains × Sides × Drinks</p>
-              <ol id="fcp-steps"></ol>
-            </section>
-            <label class="choose"
-              >Number of foods to pick (r)
-              <input
-                id="take"
-                type="number"
-                value="3"
-                min="0"
-                step="1"
-                required
-            /></label>
-            <p class="help">
-              n = total foods on this menu, r = foods you pick (0 to n). Both
-              formulas use the same n and r.
-            </p>
+            <div class="comp-head">
+              <div>
+                <h2>Count it step by step</h2>
+                <p id="counts"></p>
+              </div>
+              <label class="choose"
+                >Foods to pick (r)
+                <input
+                  id="take"
+                  type="number"
+                  value="3"
+                  min="0"
+                  step="1"
+                  required
+              /></label>
+            </div>
             <p id="math-error" role="alert"></p>
-            <section class="lesson">
-              <h3>Permutation (Order Matters)</h3>
-              <p>
-                Counts how many ways to arrange r foods in order. Example: A then
-                B is different from B then A.
-              </p>
-              <p class="formula">Formula: P(n, r) = n! ÷ (n − r)!</p>
-              <ol id="perm-steps"></ol>
+            <section class="lesson fcp-bar">
+              <div class="lesson-head">
+                <div>
+                  <h3>Fundamental Counting Principle</h3>
+                  <p>Multiply the number of choices in each category.</p>
+                </div>
+                <span class="formula">Mains × Sides × Drinks</span>
+              </div>
+              <ol id="fcp-steps" class="fcp-steps"></ol>
             </section>
-            <section class="lesson">
-              <h3>Combination (Order Does Not Matter)</h3>
-              <p>
-                Counts how many unique groups of r foods you can pick. Example:
-                {A, B} is the same group as {B, A}.
-              </p>
-              <p class="formula">Formula: C(n, r) = n! ÷ [r! × (n − r)!]</p>
-              <ol id="comb-steps"></ol>
-            </section>
+            <div class="pc-grid">
+              <section class="lesson">
+                <div class="lesson-head">
+                  <div>
+                    <h3>Permutation</h3>
+                    <p>Order matters (A, B ≠ B, A)</p>
+                  </div>
+                  <span class="formula">P(n, r) = n! ÷ (n − r)!</span>
+                </div>
+                <ol id="perm-steps"></ol>
+              </section>
+              <section class="lesson">
+                <div class="lesson-head">
+                  <div>
+                    <h3>Combination</h3>
+                    <p>Order does not matter ({A, B} = {B, A})</p>
+                  </div>
+                  <span class="formula">C(n, r) = n! ÷ [r! × (n − r)!]</span>
+                </div>
+                <ol id="comb-steps"></ol>
+              </section>
+            </div>
           </div>
         </details>
       </footer>
