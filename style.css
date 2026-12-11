@@ -598,6 +598,38 @@ button:disabled {
   .working {
     padding: 16px;
   }
+  .comp-head {
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .choose {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lesson {
+    padding: 14px;
+  }
+  .lesson-head {
+    margin-bottom: 10px;
+  }
+  .formula {
+    font-size: 13px;
+    white-space: normal;
+    max-width: 100%;
+  }
+  .lesson li {
+    padding: 10px 12px 10px 40px;
+  }
+  .lesson li:before {
+    left: 10px;
+    top: 10px;
+  }
+  .lesson li strong {
+    font-size: 16px;
+  }
+  .lesson li p {
+    font-size: 12.5px;
+  }
   .art {
     height: 84px;
   }
@@ -791,11 +823,30 @@ input[aria-invalid="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
+  align-items: stretch;
+}
+.shelf-actions {
+  display: flex;
+  gap: 6px;
+}
+#shelf-list .shelf-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  font-size: 12px;
 }
 .shelf-row .edit-price {
-  display: block;
   color: var(--blue);
-  font-size: 12px;
+}
+.shelf-row .delete-food {
+  color: #a32632;
+  border-color: #e6c6c9;
+  background: #fff7f8;
+}
+#shelf-list .shelf-row .delete-food:hover {
+  background: #fce8ea;
+  border-color: #d49299;
 }
 .brand {
   line-height: 1.08;
@@ -1169,11 +1220,53 @@ summary {
     font-size: 19px;
   }
   .meal-actions {
-    gap: 6px;
+    width: 100%;
+    gap: 8px;
   }
   .meal-actions button {
+    flex: 1;
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .meal-options fieldset {
+    gap: 6px;
+  }
+  .meal-options fieldset label {
     font-size: 12px;
-    padding: 6px 10px;
+    padding: 8px 4px;
+    gap: 4px;
+  }
+  .working {
+    padding: 14px;
+  }
+  .lesson {
+    padding: 12px;
+  }
+  .lesson h3 {
+    font-size: 16px;
+  }
+  .lesson li {
+    padding: 9px 10px 9px 36px;
+  }
+  .lesson li:before {
+    left: 8px;
+    top: 9px;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+  .lesson li strong {
+    font-size: 15px;
+  }
+  .shelf-row {
+    grid-template-columns: 1fr;
+  }
+  .shelf-actions {
+    width: 100%;
+  }
+  #shelf-list .shelf-actions button {
+    flex: 1;
+    min-height: 36px;
   }
   #suggestion,
   #categories {

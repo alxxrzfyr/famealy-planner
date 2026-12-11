@@ -157,6 +157,30 @@ document.querySelectorAll("[name=period]").forEach((control) => {
     draw();
   };
 });
+function deleteFood(category, index) {
+  const rows = menu();
+  const item = rows[category]?.[index];
+  if (!item) return;
+  const next = rows.map((row) => row.slice());
+  next[category].splice(index, 1);
+  const updated = { ...menus, [period]: next };
+  try {
+    localStorage.setItem(key, JSON.stringify(updated));
+  } catch {}
+  menus = updated;
+  if (selected[category] > index) {
+    selected[category] -= 1;
+  } else if (selected[category] >= next[category].length) {
+    selected[category] = Math.max(0, next[category].length - 1);
+  }
+  history.length = 0;
+  const remaining = next.reduce((sum, row) => sum + row.length, 0);
+  if (manualPickCount && Number(byId("take").value) > remaining) {
+    byId("take").value = String(remaining);
+  }
+  draw();
+  byId("notice").textContent = item.name + " removed from menu.";
+}
 function drawShelf(rows) {
   const total = rows.reduce((sum, row) => sum + row.length, 0);
   byId("shelf").hidden = total === 0;
@@ -213,7 +237,16 @@ function drawShelf(rows) {
       edit.textContent = Number.isInteger(item.cents) ? "Edit" : "Set price";
       edit.setAttribute("aria-label", "Edit " + item.name);
       edit.onclick = () => openFood(category, index);
-      rowElement.append(pick, edit);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "delete-food";
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", "Delete " + item.name);
+      del.onclick = () => deleteFood(category, index);
+      const rowActions = document.createElement("div");
+      rowActions.className = "shelf-actions";
+      rowActions.append(edit, del);
+      rowElement.append(pick, rowActions);
       list.append(rowElement);
     });
   });
