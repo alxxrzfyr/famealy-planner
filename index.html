@@ -1,0 +1,189 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f3f6fb" />
+    <title>FaMEALy Planner</title>
+    <link rel="icon" href="assets/meal-mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="./index.html"
+          ><img src="assets/meal-mark.svg" alt="" />FaMEALy Planner</a
+        ><a class="jump" href="#computation"
+          >View computations <span aria-hidden="true">↘</span></a
+        >
+      </header>
+      <section class="mast">
+        <div class="hero-copy">
+          <h1>FaMEALy Planner</h1>
+          <p>Build a menu with a main, a side and a drink.</p>
+          <div class="hero-count">
+            <strong id="hero-total"></strong><span>possible meals</span>
+          </div>
+        </div>
+        <img
+          class="hero-art"
+          src="assets/lunch-tray.webp"
+          alt="Chicken and rice, cucumber salad and orange juice on a steel lunch tray"
+        />
+      </section>
+      <div class="meal-options">
+        <fieldset>
+          <legend>Meal time</legend>
+          <label
+            ><input
+              type="radio"
+              name="period"
+              value="breakfast"
+              checked
+            />Breakfast</label
+          ><label><input type="radio" name="period" value="lunch" />Lunch</label
+          ><label
+            ><input type="radio" name="period" value="dinner" />Dinner</label
+          >
+        </fieldset>
+        <label class="budget"
+          >Daily budget (₱)<input
+            id="budget"
+            type="number"
+            min="0"
+            max="999999999"
+            step="0.01"
+            placeholder="Optional" /><span id="budget-error" role="alert"></span
+        ></label>
+      </div>
+      <div class="bench">
+        <section class="suggest">
+          <div class="head">
+            <h2>Meal suggestion</h2>
+            <div class="meal-actions">
+              <button id="previous" type="button">← Previous</button
+              ><button id="swap" type="button">
+                Swap meal <span aria-hidden="true">↻</span>
+              </button>
+            </div>
+          </div>
+          <div id="suggestion" aria-live="polite"></div>
+          <p id="meal-price" aria-live="polite"></p>
+          <p id="suggest-help" aria-live="polite"></p>
+        </section>
+        <section class="add">
+          <div class="head"><h2>Add meal</h2></div>
+          <p>Add a food to the menu by choosing its category.</p>
+          <div id="categories"></div>
+          <details id="shelf" hidden>
+            <summary>
+              My menu <small id="shelf-total"></small
+              ><span class="toggle" aria-hidden="true">+</span>
+            </summary>
+            <label class="shelf-filter"
+              >Show
+              <select id="shelf-category">
+                <option value="all">All foods</option>
+                <option value="0">Main dishes</option>
+                <option value="1">Sides</option>
+                <option value="2">Drinks</option>
+              </select></label
+            >
+            <div id="shelf-list"></div>
+          </details>
+        </section>
+      </div>
+      <footer>
+        <details id="computation">
+          <summary>
+            <span class="math" aria-hidden="true">ƒ</span
+            ><span id="disclosure-label">Show computation</span
+            ><span class="toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="working">
+            <h2>Count it step by step</h2>
+            <p id="counts"></p>
+            <section class="lesson">
+              <h3>Fundamental Counting Principle</h3>
+              <p>Multiply the number of choices in each category.</p>
+              <ol id="fcp-steps"></ol>
+            </section>
+            <label class="choose"
+              >Number of foods to pick
+              <input
+                id="take"
+                type="number"
+                value="3"
+                min="0"
+                step="1"
+                required
+            /></label>
+            <p class="help">
+              Select distinct foods from this menu. Use the same number for both
+              calculations.
+            </p>
+            <p id="math-error" role="alert"></p>
+            <section class="lesson">
+              <h3>Permutation</h3>
+              <p>A permutation is an ordered arrangement. Order matters.</p>
+              <ol id="perm-steps"></ol>
+            </section>
+            <section class="lesson">
+              <h3>Combination</h3>
+              <p>A combination is a selection. Order does not matter.</p>
+              <ol id="comb-steps"></ol>
+            </section>
+          </div>
+        </details>
+      </footer>
+    </main>
+    <dialog id="food-modal" aria-labelledby="modal-title">
+      <form id="insert">
+        <div class="head">
+          <h2 id="modal-title">Add food</h2>
+          <button type="button" id="cancel" aria-label="Close">×</button>
+        </div>
+        <label id="upload"
+          ><span id="photo-label">＋ Add a picture</span
+          ><input
+            id="picture"
+            type="file"
+            accept="image/jpeg,image/png,image/webp" /><img
+            id="preview"
+            hidden
+            alt="Selected food picture" /></label
+        ><small>Optional · JPG, PNG or WebP</small
+        ><label class="name"
+          >Food name<input
+            id="food-name"
+            maxlength="55"
+            required
+            autocomplete="off" /></label
+        ><label class="name"
+          >Estimated price (₱)<input
+            id="food-price"
+            type="number"
+            min="0"
+            max="999999999"
+            step="0.01"
+            placeholder="0.00"
+            required /></label
+        ><label class="free-check"
+          ><input id="food-free" type="checkbox" />Free (₱0.00)</label
+        >
+        <p id="error" role="alert"></p>
+        <button class="submit" type="submit">Add to menu</button>
+      </form>
+    </dialog>
+    <dialog id="budget-modal" aria-labelledby="budget-modal-title">
+      <div class="head">
+        <h2 id="budget-modal-title">Insufficient budget</h2>
+        <button type="button" id="budget-close" aria-label="Close">×</button>
+      </div>
+      <p id="budget-modal-message"></p>
+      <button type="button" id="budget-ok" class="submit">OK</button>
+    </dialog>
+    <p class="sr" id="notice" role="status"></p>
+  </body>
+</html>
