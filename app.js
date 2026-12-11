@@ -87,50 +87,43 @@ function formatPeriodList(list) {
   if (names.length <= 1) return names[0] || "";
   return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
 }
+function sanitizeMoneyInput(field) {
+  let cleaned = field.value.replace(/[^0-9.]/g, "");
+  const dot = cleaned.indexOf(".");
+  if (dot !== -1) {
+    const whole = cleaned.slice(0, dot).slice(0, MAX_BUDGET_DIGITS);
+    const dec = cleaned
+      .slice(dot + 1)
+      .replace(/\./g, "")
+      .slice(0, 2);
+    cleaned = (whole || "0") + "." + dec;
+  } else {
+    cleaned = cleaned.slice(0, MAX_BUDGET_DIGITS);
+  }
+  if (field.value !== cleaned) field.value = cleaned;
+  return cleaned;
+}
 function validateMoneyField(field, label, allowEmpty = false) {
-  const raw = field.value.trim();
+  const raw = sanitizeMoneyInput(field).trim();
   if (raw === "") {
     field.setAttribute("aria-invalid", String(!allowEmpty));
     return allowEmpty
       ? { valid: true, cents: null, message: "" }
-      : { valid: false, cents: null, message: "Enter " + label.toLowerCase() + "." };
+      : {
+          valid: false,
+          cents: null,
+          message: "Enter " + label.toLowerCase() + ".",
+        };
   }
-  const wholePart = raw.replace(/^-/, "").split(".")[0];
-  if (wholePart.length > MAX_BUDGET_DIGITS) {
+  if (!/^\d{1,4}(\.\d{0,2})?$/.test(raw)) {
     field.setAttribute("aria-invalid", "true");
-    return {
-      valid: false,
-      cents: null,
-      message:
-        label +
-        " is limited to " +
-        MAX_BUDGET_DIGITS +
-        " digits (max ₱5,000).",
-    };
-  }
-  if (!field.validity.valid) {
-    field.setAttribute("aria-invalid", "true");
-    if (field.validity.rangeOverflow) {
-      return {
-        valid: false,
-        cents: null,
-        message: label + " cannot exceed ₱5,000.",
-      };
-    }
-    if (field.validity.rangeUnderflow) {
-      return {
-        valid: false,
-        cents: null,
-        message: label + " cannot be negative.",
-      };
-    }
     return {
       valid: false,
       cents: null,
       message:
         "Enter a valid " +
         label.toLowerCase() +
-        " up to ₱5,000 (max 2 decimal places).",
+        " (up to 4 digits, max ₱5,000).",
     };
   }
   const cents = Math.round(Number(raw) * 100);

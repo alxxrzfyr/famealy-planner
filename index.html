@@ -50,11 +50,11 @@
         <label class="budget"
           >Daily budget (₱)<input
             id="budget"
-            type="number"
-            min="0"
-            max="5000"
-            step="0.01"
-            placeholder="Optional (max ₱5,000)" /><span
+            type="text"
+            inputmode="decimal"
+            maxlength="7"
+            autocomplete="off"
+            placeholder="Max ₱5,000" /><span
             id="budget-error"
             role="alert"
           ></span
@@ -175,11 +175,11 @@
         ><label class="name"
           >Estimated price (₱)<input
             id="food-price"
-            type="number"
-            min="0"
-            max="5000"
-            step="0.01"
-            placeholder="0.00 (max ₱5,000)"
+            type="text"
+            inputmode="decimal"
+            maxlength="7"
+            autocomplete="off"
+            placeholder="0.00"
             required /></label
         ><label class="free-check"
           ><input id="food-free" type="checkbox" />Free (₱0.00)</label
