@@ -313,6 +313,16 @@ details[open] .toggle {
   margin: 3px 0 12px;
   color: var(--muted);
 }
+.lesson > p.formula {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  background: #e8eeff;
+  border: 1px solid #c7d6fb;
+  border-radius: 8px;
+  color: var(--blue);
+  font: 600 15px/1.4 var(--display);
+}
 .lesson ol {
   list-style: none;
   display: grid;
@@ -706,9 +716,14 @@ button:disabled {
 }
 .budget span {
   color: #a32632;
+  font-size: 12px;
+  font-weight: 600;
 }
 .budget span:empty {
   display: none;
+}
+input[aria-invalid="true"] {
+  border-color: #a32632;
 }
 .meal-actions {
   display: flex;

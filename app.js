@@ -9,6 +9,9 @@ const periodNames = {
 };
 const key = "mealcombo.foods.v2";
 const budgetKey = "mealcombo.dailyBudget.v1";
+const MAX_BUDGET = 5000;
+const MAX_BUDGET_CENTS = MAX_BUDGET * 100;
+const MAX_BUDGET_DIGITS = 4;
 function loadMenus() {
   const empty = () => [[], [], []];
   const result = Object.fromEntries(periods.map((period) => [period, empty()]));
@@ -84,17 +87,79 @@ function formatPeriodList(list) {
   if (names.length <= 1) return names[0] || "";
   return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
 }
-function readCents(field) {
-  return field.value !== "" && field.validity.valid
-    ? Math.round(Number(field.value) * 100)
-    : null;
+function validateMoneyField(field, label, allowEmpty = false) {
+  const raw = field.value.trim();
+  if (raw === "") {
+    field.setAttribute("aria-invalid", String(!allowEmpty));
+    return allowEmpty
+      ? { valid: true, cents: null, message: "" }
+      : { valid: false, cents: null, message: "Enter " + label.toLowerCase() + "." };
+  }
+  const wholePart = raw.replace(/^-/, "").split(".")[0];
+  if (wholePart.length > MAX_BUDGET_DIGITS) {
+    field.setAttribute("aria-invalid", "true");
+    return {
+      valid: false,
+      cents: null,
+      message:
+        label +
+        " is limited to " +
+        MAX_BUDGET_DIGITS +
+        " digits (max ₱5,000).",
+    };
+  }
+  if (!field.validity.valid) {
+    field.setAttribute("aria-invalid", "true");
+    if (field.validity.rangeOverflow) {
+      return {
+        valid: false,
+        cents: null,
+        message: label + " cannot exceed ₱5,000.",
+      };
+    }
+    if (field.validity.rangeUnderflow) {
+      return {
+        valid: false,
+        cents: null,
+        message: label + " cannot be negative.",
+      };
+    }
+    return {
+      valid: false,
+      cents: null,
+      message:
+        "Enter a valid " +
+        label.toLowerCase() +
+        " up to ₱5,000 (max 2 decimal places).",
+    };
+  }
+  const cents = Math.round(Number(raw) * 100);
+  if (!Number.isFinite(cents) || cents < 0 || cents > MAX_BUDGET_CENTS) {
+    field.setAttribute("aria-invalid", "true");
+    return {
+      valid: false,
+      cents: null,
+      message: label + " cannot exceed ₱5,000.",
+    };
+  }
+  field.setAttribute("aria-invalid", "false");
+  return { valid: true, cents, message: "" };
 }
 byId("budget").value = dailyBudget;
+byId("budget-error").textContent = validateMoneyField(
+  byId("budget"),
+  "Daily budget",
+  true,
+).message;
 document.querySelectorAll("[name=period]").forEach((control) => {
   control.onchange = () => {
     period = control.value;
     selected = selection[period];
-    byId("budget-error").textContent = "";
+    byId("budget-error").textContent = validateMoneyField(
+      byId("budget"),
+      "Daily budget",
+      true,
+    ).message;
     manualPickCount = false;
     draw();
   };
@@ -242,30 +307,63 @@ function compute() {
   const meals = pairs * BigInt(drinks);
   byId("hero-total").textContent = meals;
   byId("counts").textContent =
+    "Menu items (n) = " +
+    n +
+    " (" +
     mains +
     " mains + " +
     sides +
     " sides + " +
     drinks +
-    " drinks = " +
-    n +
-    " menu items";
+    " drinks)";
   showSteps("fcp-steps", [
-    ["Count the main dishes", mains + " choices", "Pick any one main dish."],
     [
-      "Multiply by the side dishes",
-      mains + " × " + sides + " = " + pairs,
-      "Each main can go with every side.",
+      "Given choices",
+      "Mains = " + mains + ", Sides = " + sides + ", Drinks = " + drinks,
+      "Count how many foods are in each category.",
     ],
     [
-      "Multiply by the drinks",
-      pairs + " × " + drinks + " = " + meals,
-      "Each main and side pair can go with each drink.",
+      "Multiply all categories",
+      mains + " × " + sides + " × " + drinks,
+      mains +
+        " × " +
+        sides +
+        " = " +
+        pairs +
+        " main-and-side pairs, then multiply by " +
+        drinks +
+        " drinks.",
+    ],
+    [
+      "Final Answer",
+      meals + (meals === 1n ? " possible meal" : " possible meals"),
+      "Total unique meal combos (1 main, 1 side, 1 drink).",
     ],
   ]);
-  const field = byId("take"),
-    r = Number(field.value);
+  const field = byId("take");
   field.max = n;
+  field.disabled = n === 0;
+  if (n === 0) {
+    field.value = "0";
+    field.setAttribute("aria-invalid", "false");
+    byId("math-error").textContent = "";
+    showSteps("perm-steps", [
+      [
+        "Add foods first",
+        "n = 0 foods",
+        "Add at least 1 food to this meal time to compute P(n, r).",
+      ],
+    ]);
+    showSteps("comb-steps", [
+      [
+        "Add foods first",
+        "n = 0 foods",
+        "Add at least 1 food to this meal time to compute C(n, r).",
+      ],
+    ]);
+    return;
+  }
+  const r = Number(field.value);
   const valid = field.checkValidity() && Number.isInteger(r);
   field.setAttribute("aria-invalid", String(!valid));
   byId("math-error").textContent = valid
@@ -282,67 +380,87 @@ function compute() {
     orders *= BigInt(n - i);
     repeats *= BigInt(i + 1);
   }
+  const comb = orders / repeats;
+  const diff = n - r;
   function factors(start, length) {
     if (!length) return "1";
     if (length > 6)
       return start + " × " + (start - 1) + " × … × " + (start - length + 1);
     return Array.from({ length }, (_, i) => start - i).join(" × ");
   }
+  const permFactors = factors(n, r);
+  const rFactors = factors(r, r);
+  const permStep2Formula =
+    r === 0
+      ? n + "! ÷ " + n + "! = 1"
+      : n + "! ÷ " + diff + "! = " + permFactors;
+  const permStep2Explain =
+    r === 0
+      ? "Any factorial divided by itself equals 1 (and 0! = 1)."
+      : r === 1
+        ? "Cancel " + diff + "! from top and bottom, leaving " + n + "."
+        : diff === 0
+          ? "Since 0! = 1, multiply all numbers from " + n + " down to 1."
+          : "Cancel " +
+            diff +
+            "! from top and bottom, leaving " +
+            r +
+            " numbers to multiply.";
   showSteps("perm-steps", [
     [
-      "Set the number of positions",
-      r + " of " + n + " items",
-      r
-        ? "Choose different foods for " +
-          r +
-          " serving " +
-          (r === 1 ? "position." : "positions.")
-        : "Leave every food off the tray.",
+      "Substitute n and r",
+      "P(" + n + ", " + r + ") = " + n + "! ÷ (" + n + " − " + r + ")!",
+      "n = " + n + " total foods, r = " + r + " foods picked.",
     ],
+    ["Simplify the factorials", permStep2Formula, permStep2Explain],
     [
-      "Count the choices per position",
-      factors(n, r),
-      r > 1
-        ? "Use each food once. Each new position has one fewer choice."
-        : r
-          ? "Any one menu item can fill the position."
-          : "There is exactly one empty serving order.",
-    ],
-    [
-      "Multiply the choices",
+      "Final Answer",
       "P(" + n + ", " + r + ") = " + orders,
-      r > 1
-        ? "Switching two foods creates a different serving order."
-        : "This is the number of possible serving orders.",
+      "There " +
+        (orders === 1n ? "is " : "are ") +
+        orders +
+        " ordered " +
+        (orders === 1n ? "arrangement" : "arrangements") +
+        " (order matters).",
     ],
   ]);
+  const combStep2Formula =
+    r === 0
+      ? "1 ÷ 1 = 1"
+      : r === 1
+        ? orders + " ÷ 1 = " + comb
+        : orders + " ÷ (" + rFactors + ") = " + orders + " ÷ " + repeats;
+  const combStep2Explain =
+    r === 0
+      ? "Since 0! = 1, there is 1 way to pick 0 foods."
+      : r === 1
+        ? "Since 1! = 1, dividing by 1 keeps " + comb + "."
+        : "Divide the permutation (" +
+          orders +
+          ") by r! (" +
+          r +
+          "! = " +
+          repeats +
+          ") to remove duplicate orders.";
   showSteps("comb-steps", [
     [
-      "Use the permutation count",
-      orders.toString(),
-      "Use the ordered count from the permutation above.",
+      "Substitute n and r",
+      "C(" + n + ", " + r + ") = " + n + "! ÷ (" + r + "! × " + diff + "!)",
+      "n = " + n + " total foods, r = " + r + " foods picked.",
     ],
+    ["Divide P(n, r) by r!", combStep2Formula, combStep2Explain],
     [
-      "Count the orders per selection",
-      r + "! = " + repeats,
-      r > 1
-        ? "The same " +
-          r +
-          " foods appear in " +
-          repeats +
-          " different orders. They all form one group."
-        : "Each group appears once in the ordered count.",
-    ],
-    [
-      "Divide by the orders per selection",
-      orders + " ÷ " + repeats + " = " + orders / repeats,
-      "That gives " +
-        orders / repeats +
-        " distinct " +
-        (orders === repeats ? "group" : "groups") +
+      "Final Answer",
+      "C(" + n + ", " + r + ") = " + comb,
+      "There " +
+        (comb === 1n ? "is " : "are ") +
+        comb +
+        " unique " +
+        (comb === 1n ? "group" : "groups") +
         " of " +
         r +
-        " foods.",
+        (r === 1 ? " food" : " foods") +
+        " (order does not matter).",
     ],
   ]);
 }
@@ -368,7 +486,8 @@ function updateSuggestionStatus() {
   const complete = isPeriodComplete(period);
   const currentTotal = periodCost(period);
   const dayTotal = dailyCost();
-  const budget = readCents(byId("budget"));
+  const budgetCheck = validateMoneyField(byId("budget"), "Daily budget", true);
+  const budget = budgetCheck.valid ? budgetCheck.cents : null;
   const over = budget !== null && dayTotal !== null && dayTotal > budget;
   byId("previous").disabled = history.length === 0;
   byId("swap").disabled = !complete;
@@ -402,11 +521,14 @@ function updateSuggestionStatus() {
     : "Add a main, a side and a drink to complete your first meal.";
 }
 byId("budget").oninput = (event) => {
-  dailyBudget = event.target.value;
-  try {
-    localStorage.setItem(budgetKey, dailyBudget);
-  } catch {}
-  byId("budget-error").textContent = "";
+  const check = validateMoneyField(event.target, "Daily budget", true);
+  byId("budget-error").textContent = check.message;
+  if (check.valid) {
+    dailyBudget = event.target.value;
+    try {
+      localStorage.setItem(budgetKey, dailyBudget);
+    } catch {}
+  }
   updateSuggestionStatus();
 };
 byId("previous").onclick = () => {
@@ -459,13 +581,13 @@ function pickRandomPeriodCombo(rows, cap, avoid) {
 }
 byId("swap").onclick = () => {
   const field = byId("budget");
-  if (!field.validity.valid) {
-    byId("budget-error").textContent =
-      "Enter a valid budget with up to two decimal places.";
+  const budgetCheck = validateMoneyField(field, "Daily budget", true);
+  if (!budgetCheck.valid) {
+    byId("budget-error").textContent = budgetCheck.message;
     field.focus();
     return;
   }
-  const budget = readCents(field);
+  const budget = budgetCheck.cents;
   const active = activePeriods();
   if (!active.length) return;
   const sameAsCurrent = (candidate) =>
@@ -594,6 +716,7 @@ function openFood(category, index = null) {
     : Number.isInteger(item?.cents)
       ? item.cents / 100
       : "";
+  byId("food-price").setAttribute("aria-invalid", "false");
   byId("error").textContent = "";
   form.querySelector(".submit").disabled = false;
   form.querySelector(".submit").textContent = item
@@ -609,11 +732,17 @@ byId("food-free").onchange = (event) => {
   if (event.target.checked) {
     priceField.value = "0";
     priceField.disabled = true;
+    priceField.setAttribute("aria-invalid", "false");
+    byId("error").textContent = "";
   } else {
     priceField.disabled = false;
     if (priceField.value === "0") priceField.value = "";
     priceField.focus();
   }
+};
+byId("food-price").oninput = (event) => {
+  const check = validateMoneyField(event.target, "Estimated price", true);
+  byId("error").textContent = check.message;
 };
 labels.forEach((label, i) => {
   const button = document.createElement("button");
@@ -637,6 +766,7 @@ byId("picture").onchange = async (event) => {
     file = event.target.files[0];
   const save = form.querySelector(".submit");
   photo = "";
+  byId("food-price").setAttribute("aria-invalid", "false");
   byId("error").textContent = "";
   byId("preview").hidden = true;
   save.disabled = false;
@@ -695,10 +825,16 @@ form.onsubmit = (event) => {
     byId("food-name").focus();
     return;
   }
-  const cents = byId("food-free").checked ? 0 : readCents(byId("food-price"));
-  if (cents === null) {
-    byId("food-price").reportValidity();
-    return;
+  let cents = 0;
+  if (!byId("food-free").checked) {
+    const priceField = byId("food-price");
+    const priceCheck = validateMoneyField(priceField, "Estimated price", false);
+    if (!priceCheck.valid) {
+      byId("error").textContent = priceCheck.message;
+      priceField.focus();
+      return;
+    }
+    cents = priceCheck.cents;
   }
   const next = menu().map((row) => row.slice());
   const index = editingIndex ?? next[categoryIndex].length;
