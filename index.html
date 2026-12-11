@@ -4,6 +4,34 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f3f6fb" />
+    <script>
+      (() => {
+        let theme = "light";
+        try {
+          const saved = localStorage.getItem("mealcombo.theme.v1");
+          if (saved === "dark" || saved === "light") {
+            theme = saved;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            theme = "dark";
+          }
+        } catch {
+          if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            theme = "dark";
+          }
+        }
+        document.documentElement.dataset.theme = theme;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute("content", theme === "dark" ? "#0b1120" : "#f3f6fb");
+        }
+      })();
+    </script>
     <title>FaMEALy Planner</title>
     <link rel="icon" href="assets/meal-mark.svg" />
     <link rel="stylesheet" href="style.css" />
@@ -13,10 +41,74 @@
     <main>
       <header>
         <a class="brand" href="./index.html"
-          ><img src="assets/meal-mark.svg" alt="" />FaMEALy Planner</a
-        ><a class="jump" href="#computation"
-          >View computations <span aria-hidden="true">↘</span></a
+          ><svg
+            class="brand-mark"
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 66 60"
+          >
+            <g
+              fill="none"
+              stroke="var(--brand-stroke)"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M3 34q28 8 56-2c-3 14-12 20-27 21C18 53 8 47 3 34Z"
+                fill="var(--brand-fill)"
+              />
+              <path
+                d="M10 31c4-12 11-17 22-14 4-9 15-9 19-4 4 4 4 10 1 15M21 25q4-5 10-3M34 16q4-2 6-8m-3 4-4-5m4 5 7 1M11 42q8 7 18 8M55 29l8-18m-3 3 3-7M20 55h22"
+              />
+            </g></svg>FaMEALy Planner</a
         >
+        <div class="header-actions">
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch to dark mode"
+            aria-pressed="false"
+            title="Toggle color theme"
+          >
+            <span class="theme-icon" aria-hidden="true">
+              <svg
+                class="icon-sun"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+                />
+              </svg>
+              <svg
+                class="icon-moon"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </span>
+            <span class="theme-label">Dark</span>
+          </button>
+          <a class="jump" href="#computation"
+            >View computations <span aria-hidden="true">↘</span></a
+          >
+        </div>
       </header>
       <section class="mast">
         <div class="hero-copy">

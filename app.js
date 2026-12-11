@@ -12,6 +12,130 @@ const budgetKey = "mealcombo.dailyBudget.v1";
 const MAX_BUDGET = 5000;
 const MAX_BUDGET_CENTS = MAX_BUDGET * 100;
 const MAX_BUDGET_DIGITS = 4;
+const themeKey = "mealcombo.theme.v1";
+const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+let themeTimer = null;
+function getStoredTheme() {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    return saved === "dark" || saved === "light" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+function getCurrentTheme() {
+  const attr = document.documentElement.dataset.theme;
+  if (attr === "dark" || attr === "light") return attr;
+  return getStoredTheme() || (themeMedia.matches ? "dark" : "light");
+}
+function syncThemeUI(theme) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", theme === "dark" ? "#0b1120" : "#f3f6fb");
+  }
+  const toggle = byId("theme-toggle");
+  if (toggle) {
+    const isDark = theme === "dark";
+    toggle.setAttribute("aria-pressed", String(isDark));
+    toggle.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light mode" : "Switch to dark mode",
+    );
+    const label = toggle.querySelector(".theme-label");
+    if (label) label.textContent = isDark ? "Light" : "Dark";
+  }
+}
+async function setTheme(
+  nextTheme,
+  triggerEl = null,
+  persist = true,
+  announce = false,
+) {
+  if (persist) {
+    try {
+      localStorage.setItem(themeKey, nextTheme);
+    } catch {}
+  }
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  const root = document.documentElement;
+  if (!reduceMotion && typeof document.startViewTransition === "function") {
+    let x = window.innerWidth - 40;
+    let y = 36;
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
+      const rect = triggerEl.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+    const endRadius =
+      Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      ) + 24;
+    root.classList.add("theme-vt");
+    const vt = document.startViewTransition(() => {
+      syncThemeUI(nextTheme);
+    });
+    try {
+      await vt.ready;
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    } catch {
+    } finally {
+      vt.finished.finally(() => {
+        root.classList.remove("theme-vt");
+      });
+    }
+  } else {
+    if (!reduceMotion) {
+      root.classList.add("theme-transitioning");
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(() => {
+        root.classList.remove("theme-transitioning");
+      }, 460);
+    }
+    syncThemeUI(nextTheme);
+  }
+  if (announce) {
+    const notice = byId("notice");
+    if (notice) {
+      notice.textContent =
+        nextTheme === "dark" ? "Dark mode enabled." : "Light mode enabled.";
+    }
+  }
+}
+const themeToggle = byId("theme-toggle");
+if (themeToggle) {
+  themeToggle.onclick = () => {
+    const next = getCurrentTheme() === "dark" ? "light" : "dark";
+    setTheme(next, themeToggle, true, true);
+  };
+}
+const onSystemThemeChange = (event) => {
+  if (!getStoredTheme()) {
+    setTheme(event.matches ? "dark" : "light", null, false, false);
+  }
+};
+if (typeof themeMedia.addEventListener === "function") {
+  themeMedia.addEventListener("change", onSystemThemeChange);
+} else if (typeof themeMedia.addListener === "function") {
+  themeMedia.addListener(onSystemThemeChange);
+}
+syncThemeUI(getCurrentTheme());
 function loadMenus() {
   const empty = () => [[], [], []];
   const result = Object.fromEntries(periods.map((period) => [period, empty()]));
