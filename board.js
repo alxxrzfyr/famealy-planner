@@ -1,14 +1,14 @@
 "use strict";
+
+// Board and budget UI. Uses the shared state and helpers from app.js.
 const paths = {
   rise: "M2 20h20M4 16h16M7 16a5 5 0 0 1 10 0M12 8V2m-3 3 3-3 3 3M2 10l2 2m18-2-2 2",
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   moon: "M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z",
   plus: "M5 12h14M12 5v14",
-  close: "M6 6l12 12M6 18 18 6",
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   calendar: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18",
   edit: "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
-  undo: "M4 5v6h6M4 11a8 8 0 1 1 2 9",
   shuffle:
     "M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3",
   wallet: "M19 8V3L5 5Q3 5 3 8v11q0 2 2 2h16V8H3m18 5h-6v4h6",
@@ -20,11 +20,10 @@ const el = (s) => document.querySelector(s);
 
 const symbols = ["rise", "sun", "moon"];
 const pesos = (cents) =>
-  "₱" +
-  (cents / 100).toLocaleString("en-PH", {
+  `₱${(cents / 100).toLocaleString("en-PH", {
     minimumFractionDigits: cents % 100 ? 2 : 0,
     maximumFractionDigits: 2,
-  });
+  })}`;
 const escapeText = (t) =>
   String(t)
     .replaceAll("&", "&amp;")
@@ -63,7 +62,7 @@ function divide(total, ratio) {
 function balance(cost, limit) {
   if (cost === null) return "Price needed";
   if (limit === null) return "No limit";
-  return pesos(Math.abs(limit - cost)) + (cost > limit ? " over" : " left");
+  return `${pesos(Math.abs(limit - cost))}${cost > limit ? " over" : " left"}`;
 }
 function splitBar(values) {
   const all = sum(values);
@@ -105,10 +104,10 @@ function validateSplit() {
     : target === null
       ? "No daily limit. Meal targets will be off."
       : mismatch > 0
-        ? pesos(mismatch) + " still to allocate."
+        ? `${pesos(mismatch)} still to allocate.`
         : mismatch < 0
-          ? "Reduce the split by " + pesos(-mismatch) + "."
-          : "Allocated " + pesos(target) + " of " + pesos(target) + ".";
+          ? `Reduce the split by ${pesos(-mismatch)}.`
+          : `Allocated ${pesos(target)} of ${pesos(target)}.`;
   byId("validation").classList.toggle("over", error);
   el("#shares .submit").disabled = error;
   return !error;
@@ -132,7 +131,7 @@ byId("shares").onsubmit = (e) => {
   paintBoard();
 };
 function choosePeriod(i) {
-  const radio = el('input[value="' + periods[i] + '"]');
+  const radio = el(`input[value="${periods[i]}"]`);
   if (!radio.checked) radio.click();
 }
 function browse(i = periods.indexOf(period), category = -1, add = false) {
@@ -152,13 +151,13 @@ function drawMenuHeader() {
         `<button class="p${i}" data-action="browse" data-i="${i}" aria-pressed="${p === period}">${periodNames[p]}</button>`,
     )
     .join("");
-  byId("menuTitle").textContent = periodNames[period] + " menu";
+  byId("menuTitle").textContent = `${periodNames[period]} menu`;
 }
 function swapOne(i) {
   const p = periods[i];
   if (!isPeriodComplete(p)) return browse(i, -1, true);
-  const budget = dailyBudget,
-    target = divide(budget, weights)[i];
+  const budget = dailyBudget;
+  const target = divide(budget, weights)[i];
   let available = target;
   if (budget !== null) {
     const other = activePeriods()
@@ -180,45 +179,41 @@ function swapOne(i) {
   const picked = pickRandomPeriodCombo(rows, available, selection[p]);
   if (!picked || picked.combo.every((v, c) => selection[p][c] === v)) {
     const message = byId("feedback");
-    el(".meal.p" + i).append(message);
+    el(`.meal.p${i}`).append(message);
     message.textContent =
-      "No other " +
-      p +
-      " fits" +
-      (budget === null
-        ? " this menu. Add another food."
-        : " within " +
-          pesos(Math.max(0, available)) +
-          ". Edit the split or shuffle the day.");
+      budget === null
+        ? `No other ${p} fits this menu. Add another food.`
+        : `No other ${p} fits within ${pesos(Math.max(0, available))}. Edit the split or shuffle the day.`;
     message.scrollIntoView({ block: "nearest" });
     return;
   }
-  history.push(snapshotSelection());
+  selectionHistory.push(snapshotSelection());
   selection[p].splice(0, 3, ...picked.combo);
   draw();
-  byId("notice").textContent = periodNames[p] + " shuffled.";
-  el('[data-action="one"][data-i="' + i + '"]').focus({ preventScroll: true });
+  byId("notice").textContent = `${periodNames[p]} shuffled.`;
+  el(`[data-action="one"][data-i="${i}"]`).focus({ preventScroll: true });
+}
+function foodPrice(food) {
+  if (!food) return "";
+  if (food.cents === 0) return "Free";
+  return Number.isInteger(food.cents) ? pesos(food.cents) : "Set price";
 }
 function foodTile(p, i, c) {
   const food = menus[p][c][selection[p][c]];
-  const name = food ? escapeText(food.name) : "Add " + labels[c].toLowerCase();
-  const price = food
-    ? food.cents === 0
-      ? "Free"
-      : Number.isInteger(food.cents)
-        ? pesos(food.cents)
-        : "Set price"
-    : "";
+  const name = food ? escapeText(food.name) : `Add ${labels[c].toLowerCase()}`;
+  const price = foodPrice(food);
   const image = food?.photo
-    ? `<img alt="" src="${escapeText(food.photo)}" class="${food.photo.startsWith("assets/foods/") ? "illustrated" : ""}">`
-    : `<span class="initial">${food ? escapeText(Array.from(food.name)[0].toUpperCase()) : icon("plus")}</span>`;
+    ? `<img alt="" src="${escapeText(food.photo)}">`
+    : `<span class="initial">${
+        food ? escapeText(Array.from(food.name)[0].toUpperCase()) : icon("plus")
+      }</span>`;
   return `<button class="foodTile" data-action="${food ? "pick" : "new"}" data-i="${i}" data-c="${c}">
   ${image}<span class="foodName"><small>${labels[c]}</small><b title="${name}">${name}</b></span><strong>${price}</strong>
  </button>`;
 }
 function column(p, i, limit) {
-  const cost = periodCost(p),
-    complete = isPeriodComplete(p);
+  const cost = periodCost(p);
+  const complete = isPeriodComplete(p);
   const ratio =
     limit === null || cost === null
       ? 0
@@ -230,10 +225,10 @@ function column(p, i, limit) {
   return `<article class="meal p${i}" style="--progress:${ratio}%">
    <div class="mealHead">
     <h2>${icon(symbols[i])}${periodNames[p]}</h2>
-    <button class="newFood" data-action="add" data-i="${i}" aria-label="Add to ${p}" title="Add to ${p}">${icon("plus")}</button>
+    <button class="newFood" data-action="add" data-i="${i}" aria-label="Add to ${periodNames[p]}" title="Add to ${periodNames[p]}">${icon("plus")}</button>
    </div>
    <button class="mealMoney ${over ? "over" : ""}" data-action="split" aria-label="${periodNames[p]} total ${spent}, ${under}. Edit split">
-    <span class="cost"><strong>${spent}</strong>${limit === null ? "" : " / " + pesos(limit)}</span><span class="left">${under}</span>
+    <span class="cost"><strong>${spent}</strong>${limit === null ? "" : ` / ${pesos(limit)}`}</span><span class="left">${under}</span>
     <span class="track"><i></i></span>
    </button>
    <div class="tiles">${[0, 1, 2].map((c) => foodTile(p, i, c)).join("")}</div>
@@ -244,11 +239,11 @@ function column(p, i, limit) {
  </article>`;
 }
 function paintBoard() {
-  const limit = dailyBudget,
-    values = divide(limit, weights);
+  const limit = dailyBudget;
+  const values = divide(limit, weights);
   const cost = activePeriods().length ? dailyCost() : 0;
   const text = limit === null ? "Set budget" : pesos(limit);
-  el(".limitButton").innerHTML = icon("wallet") + text + icon("edit");
+  el(".limitButton").innerHTML = `${icon("wallet")}${text}${icon("edit")}`;
   const legend = periods
     .map(
       (p, i) =>
@@ -256,7 +251,7 @@ function paintBoard() {
     )
     .join("");
   el(".overview").innerHTML = `<button data-action="split" class="breakdown">
-   <span class="amount"><small>Daily spend</small><strong>${cost === null ? "—" : pesos(cost)}</strong>${limit === null ? "" : " / " + text}</span>
+   <span class="amount"><small>Daily spend</small><strong>${cost === null ? "—" : pesos(cost)}</strong>${limit === null ? "" : ` / ${text}`}</span>
    <span class="distribution">${splitBar(values)}<span class="legend">${legend}</span></span>
    <span class="remaining ${limit !== null && cost !== null && cost > limit ? "over" : ""}">${balance(cost, limit)}</span>
    <span class="edit">${icon("edit")}Edit split</span>
@@ -297,15 +292,14 @@ document.addEventListener("click", (e) => {
       return button.closest("dialog").close();
   }
 });
-byId("date").innerHTML =
-  icon("calendar") +
-  new Date().toLocaleDateString("en-US", {
+byId("date").innerHTML = `${icon("calendar")}${new Date().toLocaleDateString(
+  "en-US",
+  {
     weekday: "long",
     month: "long",
     day: "numeric",
-  });
+  },
+)}`;
 
-byId("browse").insertAdjacentHTML("afterbegin", icon("book"));
-byId("previous").innerHTML = icon("undo");
 el(".jump").title = "View computations for the selected meal time";
 draw();

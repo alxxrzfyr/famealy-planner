@@ -17,21 +17,35 @@
   color-scheme: dark;
 }
 body {
+  --ink: light-dark(#202239, #f5f6ff);
+  --bg: light-dark(#f7f8fc, #101017);
+  --panel: light-dark(#fff, #20212d);
+  --accent: light-dark(#5843d9, #b8abff);
+  --on: light-dark(white, #17132b);
   --muted: color-mix(in srgb, var(--ink) 68%, var(--panel));
   --hair: color-mix(in srgb, var(--ink) 11%, transparent);
   --soft: color-mix(in srgb, var(--ink) 5%, var(--panel));
   --tint: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  --danger: light-dark(#ba2921, #ff827c);
+  --header-height: clamp(52px, 8.3dvh, 78px);
+  --summary-height: clamp(46px, 7.6dvh, 76px);
+  --section-gap: clamp(8px, 4dvh - 16px, 22px);
+  --card-gap: clamp(4px, 3dvh - 15px, 14px);
+  --gap: 20px;
+  --max: 1240px;
+  --face: Manrope, Arial, sans-serif;
+  --base: DM, "Segoe UI", sans-serif;
   --lift:
     0 1px 2px #14142106, 0 8px 28px #12132806, inset 0 0 0 1px var(--hair);
   --ease: cubic-bezier(0.22, 0.82, 0.23, 1);
   --spring: cubic-bezier(0.17, 0.92, 0.29, 1.22);
-  --r: 26px;
-  --danger: light-dark(#ba2921, #ff827c);
   background: var(--bg);
   color: var(--ink);
   margin: 0;
-  font-weight: 450;
-  letter-spacing: -0.012em;
+  font-family: var(--base);
+  font-synthesis: weight;
+  font-weight: 400;
+  letter-spacing: -0.015em;
 }
 a,
 button,
@@ -203,8 +217,7 @@ header,
 }
 .theme-label,
 .icon-sun,
-[data-theme="dark"] .icon-moon,
-#previous span {
+[data-theme="dark"] .icon-moon {
   display: none;
 }
 [data-theme="dark"] .icon-sun {
@@ -405,7 +418,7 @@ summary:active .toggle {
 }
 .toggle::before {
   content: "+";
-  transition: transform .32s var(--spring);
+  transition: transform 0.32s var(--spring);
 }
 details[open] > summary .toggle::before {
   transform: rotate(45deg);
@@ -660,7 +673,11 @@ input[type="checkbox"] {
   }
   .theme-vt::view-transition-new(root) {
     z-index: 2;
-    mask-image: radial-gradient(circle closest-side, black 90%, transparent 100%);
+    mask-image: radial-gradient(
+      circle closest-side,
+      black 90%,
+      transparent 100%
+    );
     mask-repeat: no-repeat;
   }
   .theme-vt::view-transition-group(theme-control) {
@@ -675,17 +692,18 @@ input[type="checkbox"] {
   @keyframes set-icon {
     to {
       opacity: 0;
-      transform: rotate(-38deg) scale(.72);
+      transform: rotate(-38deg) scale(0.72);
     }
   }
   @keyframes rise-icon {
     from {
       opacity: 0;
-      transform: rotate(42deg) scale(.7);
+      transform: rotate(42deg) scale(0.7);
     }
   }
   .theme-transitioning :where(body, body *, body *::before, body *::after) {
-    transition-property: background-color, color, border-color, box-shadow, fill, stroke;
+    transition-property:
+      background-color, color, border-color, box-shadow, fill, stroke;
     transition-duration: 340ms;
     transition-timing-function: var(--ease);
   }
@@ -728,25 +746,6 @@ input[type="checkbox"] {
   src: url(assets/space-grotesk.ttf);
   font-weight: 600;
   font-display: swap;
-}
-body {
-  --ink: light-dark(#202239, #f5f6ff);
-  --header-height: clamp(52px, 8.3dvh, 78px);
-  --summary-height: clamp(46px, 7.6dvh, 76px);
-  --section-gap: clamp(8px, 4dvh - 16px, 22px);
-  --card-gap: clamp(4px, 3dvh - 15px, 14px);
-  --bg: light-dark(#f7f8fc, #101017);
-  --panel: light-dark(#fff, #20212d);
-  --accent: light-dark(#5843d9, #b8abff);
-  --on: light-dark(white, #17132b);
-  --gap: 20px;
-  --max: 1240px;
-  --face: Manrope, Arial, sans-serif;
-  --base: DM, "Segoe UI", sans-serif;
-  font-family: var(--base);
-  font-synthesis: weight;
-  font-weight: 400;
-  letter-spacing: -0.015em;
 }
 h1,
 h2,
@@ -1419,7 +1418,10 @@ main {
   .day-plan {
     min-height: min(
       940px,
-      calc(100dvh - var(--header-height) - var(--summary-height) - 2 * var(--section-gap) - 1px)
+      calc(
+        100dvh - var(--header-height) - var(--summary-height) - 2 *
+          var(--section-gap) - 1px
+      )
     );
   }
   #board {
@@ -1495,10 +1497,12 @@ main {
   #date {
     margin: 0;
   }
-  .mealHead h2, .cost strong {
+  .mealHead h2,
+  .cost strong {
     font-size: 19px;
   }
-  .foodName small, .amount small {
+  .foodName small,
+  .amount small {
     margin-bottom: 2px;
   }
   .meal .foodTile {
@@ -1513,10 +1517,12 @@ main {
     --header-height: 48px;
     --section-gap: 6px;
   }
-  .mealHead, .mealFoot {
+  .mealHead,
+  .mealFoot {
     padding-block: 0;
   }
-  .newFood, .mealFoot button {
+  .newFood,
+  .mealFoot button {
     min-height: 34px;
   }
   .mealMoney {
@@ -1648,7 +1654,11 @@ main {
   }
   .meal {
     padding: 11px 12px 7px;
-    background: linear-gradient(140deg, color-mix(in srgb, var(--wash) 82%, var(--panel)), var(--wash) 58%);
+    background: linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--wash) 82%, var(--panel)),
+      var(--wash) 58%
+    );
   }
   .mealHead {
     padding: 0 3px 10px 6px;
@@ -2021,7 +2031,8 @@ main {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.answer > div, .count-total > div {
+.answer > div,
+.count-total > div {
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -2029,7 +2040,8 @@ main {
   gap: 6px;
   max-width: 100%;
 }
-.answer .katex, .count-total .katex {
+.answer .katex,
+.count-total .katex {
   font-size: 18px;
   font-weight: 400;
 }

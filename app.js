@@ -7,14 +7,19 @@ const periodNames = {
   lunch: "Lunch",
   dinner: "Dinner",
 };
-const key = "mealcombo.foods.v2";
+const menusKey = "mealcombo.foods.v2";
+const legacyMenusKey = "mealcombo.foods.v1";
 const budgetKey = "mealcombo.dailyBudget.v1";
 const MAX_BUDGET = 5000;
 const MAX_BUDGET_CENTS = MAX_BUDGET * 100;
 const MAX_BUDGET_DIGITS = 4;
+const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const themeKey = "mealcombo.theme.v1";
 const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
 let themeTimer = null;
+
+// Theme
 function getStoredTheme() {
   try {
     const saved = localStorage.getItem(themeKey);
@@ -51,7 +56,12 @@ function syncThemeUI(theme) {
 let requestedTheme = getCurrentTheme();
 let themeTransition = null;
 
-function setTheme(nextTheme, triggerEl = null, persist = true, announce = false) {
+function setTheme(
+  nextTheme,
+  triggerEl = null,
+  persist = true,
+  announce = false,
+) {
   requestedTheme = nextTheme;
   if (persist) {
     try {
@@ -81,34 +91,42 @@ function setTheme(nextTheme, triggerEl = null, persist = true, announce = false)
   if (!document.startViewTransition) {
     root.classList.add("theme-transitioning");
     apply();
-    themeTimer = setTimeout(() => root.classList.remove("theme-transitioning"), 400);
+    themeTimer = setTimeout(
+      () => root.classList.remove("theme-transitioning"),
+      400,
+    );
     return;
   }
 
   const rect = triggerEl?.getBoundingClientRect();
   const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
   const y = rect ? rect.top + rect.height / 2 : 0;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const radius = Math.hypot(
+    Math.max(x, innerWidth - x),
+    Math.max(y, innerHeight - y),
+  );
   // The outer tenth of the radial mask fades out. Extend it past every corner.
   const edge = Math.ceil(radius / 0.9) + 2;
   const mask = (r) => ({
-    maskSize: `${2*r}px ${2*r}px`,
-    maskPosition: `${x-r}px ${y-r}px`,
+    maskSize: `${2 * r}px ${2 * r}px`,
+    maskPosition: `${x - r}px ${y - r}px`,
   });
   root.classList.add("theme-vt");
   const transition = document.startViewTransition(apply);
   themeTransition = transition;
-  transition.ready.then(() => {
-    if (themeTransition !== transition) return;
-    root.animate([mask(12), mask(edge)], {
-      duration: Math.min(650, 370 + radius * 0.16),
-      easing: "cubic-bezier(.36, .03, .16, 1)",
-      fill: "both",
-      pseudoElement: "::view-transition-new(root)",
+  transition.ready
+    .then(() => {
+      if (themeTransition !== transition) return;
+      root.animate([mask(12), mask(edge)], {
+        duration: Math.min(650, 370 + radius * 0.16),
+        easing: "cubic-bezier(.36, .03, .16, 1)",
+        fill: "both",
+        pseudoElement: "::view-transition-new(root)",
+      });
+    })
+    .catch(() => {
+      // Skipping a transition still runs its update callback.
     });
-  }).catch(() => {
-    // Skipping a transition still runs its update callback.
-  });
   transition.finished.finally(() => {
     if (themeTransition !== transition) return;
     themeTransition = null;
@@ -133,11 +151,13 @@ if (typeof themeMedia.addEventListener === "function") {
   themeMedia.addListener(onSystemThemeChange);
 }
 syncThemeUI(getCurrentTheme());
+
+// Menu state
 function loadMenus() {
   const empty = () => [[], [], []];
   const result = Object.fromEntries(periods.map((period) => [period, empty()]));
   try {
-    const stored = JSON.parse(localStorage.getItem(key));
+    const stored = JSON.parse(localStorage.getItem(menusKey));
     if (stored) {
       for (const period of periods) {
         if (
@@ -149,7 +169,7 @@ function loadMenus() {
         }
       }
     } else {
-      const legacy = JSON.parse(localStorage.getItem("mealcombo.foods.v1"));
+      const legacy = JSON.parse(localStorage.getItem(legacyMenusKey));
       if (legacy === null) return result;
       if (
         Array.isArray(legacy) &&
@@ -164,7 +184,7 @@ function loadMenus() {
 let menus = loadMenus();
 let period = "breakfast";
 const selection = Object.fromEntries(periods.map((name) => [name, [0, 0, 0]]));
-const history = [];
+const selectionHistory = [];
 let dailyBudget = 50000;
 try {
   const saved = localStorage.getItem(budgetKey);
@@ -179,6 +199,8 @@ try {
 } catch {}
 let selected = selection[period];
 let manualPickCount = false;
+
+// Prices and selections
 const money = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
@@ -215,7 +237,7 @@ function restoreSelection(snap) {
 function formatPeriodList(list) {
   const names = list.map((name) => periodNames[name]);
   if (names.length <= 1) return names[0] || "";
-  return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 function sanitizeMoneyInput(field) {
   let cleaned = field.value.replace(/[^0-9.]/g, "");
@@ -226,7 +248,7 @@ function sanitizeMoneyInput(field) {
       .slice(dot + 1)
       .replace(/\./g, "")
       .slice(0, 2);
-    cleaned = (whole || "0") + "." + dec;
+    cleaned = `${whole || "0"}.${dec}`;
   } else {
     cleaned = cleaned.slice(0, MAX_BUDGET_DIGITS);
   }
@@ -242,7 +264,7 @@ function validateMoneyField(field, label, allowEmpty = false) {
       : {
           valid: false,
           cents: null,
-          message: "Enter " + label.toLowerCase() + ".",
+          message: `Enter ${label.toLowerCase()}.`,
         };
   }
   if (!/^\d{1,4}(\.\d{0,2})?$/.test(raw)) {
@@ -250,10 +272,7 @@ function validateMoneyField(field, label, allowEmpty = false) {
     return {
       valid: false,
       cents: null,
-      message:
-        "Enter a valid " +
-        label.toLowerCase() +
-        " (up to 4 digits, max ₱5,000).",
+      message: `Enter a valid ${label.toLowerCase()} (up to 4 digits, max ₱5,000).`,
     };
   }
   const cents = Math.round(Number(raw) * 100);
@@ -262,12 +281,13 @@ function validateMoneyField(field, label, allowEmpty = false) {
     return {
       valid: false,
       cents: null,
-      message: label + " cannot exceed ₱5,000.",
+      message: `${label} cannot exceed ₱5,000.`,
     };
   }
   field.setAttribute("aria-invalid", "false");
   return { valid: true, cents, message: "" };
 }
+// Menu library
 document.querySelectorAll("[name=period]").forEach((control) => {
   control.onchange = () => {
     period = control.value;
@@ -284,7 +304,7 @@ function deleteFood(category, index) {
   next[category].splice(index, 1);
   const updated = { ...menus, [period]: next };
   try {
-    localStorage.setItem(key, JSON.stringify(updated));
+    localStorage.setItem(menusKey, JSON.stringify(updated));
   } catch {}
   menus = updated;
   if (selected[category] > index) {
@@ -292,18 +312,19 @@ function deleteFood(category, index) {
   } else if (selected[category] >= next[category].length) {
     selected[category] = Math.max(0, next[category].length - 1);
   }
-  history.length = 0;
+  selectionHistory.length = 0;
   const remaining = next.reduce((sum, row) => sum + row.length, 0);
   if (manualPickCount && Number(byId("take").value) > remaining) {
     byId("take").value = String(remaining);
   }
   draw();
-  byId("notice").textContent = item.name + " removed from menu.";
+  byId("notice").textContent = `${item.name} removed from menu.`;
 }
 function drawShelf(rows) {
   const total = rows.reduce((sum, row) => sum + row.length, 0);
   byId("shelf").hidden = total === 0;
-  byId("shelf-total").textContent = total + (total === 1 ? " food" : " foods");
+  byId("shelf-total").textContent =
+    `${total} ${total === 1 ? "food" : "foods"}`;
   const filter = byId("shelf-category").value;
   const list = byId("shelf-list");
   list.replaceChildren();
@@ -313,11 +334,11 @@ function drawShelf(rows) {
       const pick = document.createElement("button");
       const active = selected[category] === index;
       pick.type = "button";
-      pick.dataset.food = category + "-" + index;
+      pick.dataset.food = `${category}-${index}`;
       pick.setAttribute("aria-pressed", String(active));
       pick.setAttribute(
         "aria-label",
-        "Use " + item.name + " as " + labels[category].toLowerCase(),
+        `Use ${item.name} as ${labels[category].toLowerCase()}`,
       );
       const preview = document.createElement("span");
       preview.className = "shelf-thumb";
@@ -333,7 +354,7 @@ function drawShelf(rows) {
       const caption = document.createElement("span");
       caption.textContent = item.name;
       const label = document.createElement("small");
-      label.textContent = itemPriceText(item.cents) + " · " + labels[category];
+      label.textContent = `${itemPriceText(item.cents)} · ${labels[category]}`;
       caption.append(label);
       const action = document.createElement("span");
       action.className = "pick-status";
@@ -341,12 +362,12 @@ function drawShelf(rows) {
       pick.append(preview, caption, action);
       pick.onclick = () => {
         selected[category] = index;
-        history.length = 0;
+        selectionHistory.length = 0;
         draw();
         list
-          .querySelector('[data-food="' + category + "-" + index + '"]')
+          .querySelector(`[data-food="${category}-${index}"]`)
           .focus({ preventScroll: true });
-        byId("notice").textContent = item.name + " selected.";
+        byId("notice").textContent = `${item.name} selected.`;
       };
       const rowElement = document.createElement("div");
       rowElement.className = "shelf-row";
@@ -354,13 +375,13 @@ function drawShelf(rows) {
       edit.type = "button";
       edit.className = "edit-price";
       edit.textContent = Number.isInteger(item.cents) ? "Edit" : "Set price";
-      edit.setAttribute("aria-label", "Edit " + item.name);
+      edit.setAttribute("aria-label", `Edit ${item.name}`);
       edit.onclick = () => openFood(category, index);
       const del = document.createElement("button");
       del.type = "button";
       del.className = "delete-food";
       del.textContent = "Delete";
-      del.setAttribute("aria-label", "Delete " + item.name);
+      del.setAttribute("aria-label", `Delete ${item.name}`);
       del.onclick = () => deleteFood(category, index);
       const rowActions = document.createElement("div");
       rowActions.className = "shelf-actions";
@@ -373,13 +394,14 @@ function drawShelf(rows) {
     list.textContent = "No foods in this category yet.";
 }
 byId("shelf-category").onchange = () => drawShelf(menu());
+// Rendering
 function draw() {
   const rows = menu();
-  rows.forEach(
-    (row, i) => (byId("count" + i).textContent = row.length + " on menu"),
-  );
+  rows.forEach((row, i) => {
+    byId(`count${i}`).textContent = `${row.length} on menu`;
+  });
   drawShelf(rows);
-  byId("previous").disabled = history.length === 0;
+  byId("previous").disabled = selectionHistory.length === 0;
   byId("swap").disabled = activePeriods().length === 0;
   byId("suggest-help").textContent = "";
   paintBoard();
@@ -388,18 +410,18 @@ function draw() {
 const budgetModal = byId("budget-modal");
 function showBudgetPopup(message) {
   byId("budget-modal-message").textContent = message;
-
-  byId("notice").textContent = "Insufficient budget. " + message;
+  byId("notice").textContent = `Insufficient budget. ${message}`;
   budgetModal.showModal();
   byId("budget-ok").focus();
 }
 byId("budget-close").onclick = () => budgetModal.close();
 byId("budget-ok").onclick = () => budgetModal.close();
 byId("previous").onclick = () => {
-  if (!history.length) return;
-  restoreSelection(history.pop());
+  if (!selectionHistory.length) return;
+  restoreSelection(selectionHistory.pop());
   draw();
 };
+// Shuffling
 function shuffle(list) {
   const copy = list.slice();
   for (let i = copy.length - 1; i > 0; i--) {
@@ -420,7 +442,7 @@ function pickRandomPeriodCombo(rows, cap, avoid) {
       : drinks.reduce((min, item) => Math.min(min, item.cents), Infinity);
   const different = [];
   let same = null;
-  const limit = 64;
+  const sampleLimit = 64;
   outer: for (const main of mains) {
     if (cap !== null && main.cents + minSide + minDrink > cap) continue;
     for (const side of sides) {
@@ -434,7 +456,7 @@ function pickRandomPeriodCombo(rows, cap, avoid) {
           same = entry;
         } else {
           different.push(entry);
-          if (different.length >= limit) break outer;
+          if (different.length >= sampleLimit) break outer;
         }
       }
     }
@@ -468,7 +490,7 @@ byId("swap").onclick = () => {
         "This is the only combination that fits your choices.";
       return;
     }
-    history.push(snapshotSelection());
+    selectionHistory.push(snapshotSelection());
     for (const p of active) selection[p].splice(0, 3, ...candidate[p]);
     draw();
     byId("notice").textContent = "Shuffled daily meals.";
@@ -484,9 +506,7 @@ byId("swap").onclick = () => {
     );
     if (rows.some((row) => row.length === 0)) {
       showBudgetPopup(
-        "Some foods in " +
-          formatPeriodList(active) +
-          " don't have prices yet. Add prices to all categories to swap within your daily budget.",
+        `Some foods in ${formatPeriodList(active)} don't have prices yet. Add prices to all categories to swap within your daily budget.`,
       );
       return;
     }
@@ -500,13 +520,7 @@ byId("swap").onclick = () => {
   const minDayCost = active.reduce((sum, p) => sum + minCost[p], 0);
   if (minDayCost > budget) {
     showBudgetPopup(
-      "Your daily budget of " +
-        priceText(budget) +
-        " is too low. The cheapest combination for " +
-        formatPeriodList(active) +
-        " costs " +
-        priceText(minDayCost) +
-        ".",
+      `Your daily budget of ${priceText(budget)} is too low. The cheapest combination for ${formatPeriodList(active)} costs ${priceText(minDayCost)}.`,
     );
     return;
   }
@@ -544,17 +558,18 @@ byId("swap").onclick = () => {
       "This is the only daily combination that fits your budget.";
     return;
   }
-  history.push(snapshotSelection());
+  selectionHistory.push(snapshotSelection());
   for (const p of active) selection[p].splice(0, 3, ...chosen[p]);
   draw();
   byId("notice").textContent = "Swapped daily meal combination within budget.";
 };
-const modal = byId("food-modal"),
-  form = byId("insert");
-let categoryIndex = 0,
-  editingIndex = null,
-  photo = "",
-  revision = 0;
+// Food editor
+const modal = byId("food-modal");
+const form = byId("insert");
+let categoryIndex = 0;
+let editingIndex = null;
+let photo = "";
+let revision = 0;
 function openFood(category, index = null) {
   categoryIndex = category;
   editingIndex = index;
@@ -576,12 +591,11 @@ function openFood(category, index = null) {
       : "";
   byId("food-price").setAttribute("aria-invalid", "false");
   byId("error").textContent = "";
-  form.querySelector(".submit").disabled = false;
-  form.querySelector(".submit").textContent = item
-    ? "Save changes"
-    : "Add to menu";
-  byId("modal-title").textContent =
-    (item ? "Edit " : "Add a ") + labels[category].toLowerCase();
+  const save = form.querySelector(".submit");
+  save.disabled = false;
+  save.textContent = item ? "Save changes" : "Add to menu";
+  const foodLabel = labels[category].toLowerCase();
+  byId("modal-title").textContent = `${item ? "Edit" : "Add a"} ${foodLabel}`;
   modal.showModal();
   byId(item && !isFree ? "food-price" : "food-name").focus();
 }
@@ -605,13 +619,8 @@ byId("food-price").oninput = (event) => {
 labels.forEach((label, i) => {
   const button = document.createElement("button");
   button.className = "slot";
-  button.setAttribute("aria-label", "Add " + label.toLowerCase());
-  button.innerHTML =
-    '<span class="plus" aria-hidden="true">+</span><strong>' +
-    label +
-    '</strong><small id="count' +
-    i +
-    '"></small>';
+  button.setAttribute("aria-label", `Add ${label.toLowerCase()}`);
+  button.innerHTML = `<span class="plus" aria-hidden="true">+</span><strong>${label}</strong><small id="count${i}"></small>`;
   button.onclick = () => openFood(i);
   byId("categories").append(button);
 });
@@ -620,8 +629,8 @@ modal.onclose = () => {
   revision++;
 };
 byId("picture").onchange = async (event) => {
-  const version = ++revision,
-    file = event.target.files[0];
+  const version = ++revision;
+  const file = event.target.files[0];
   const save = form.querySelector(".submit");
   photo = "";
   byId("food-price").setAttribute("aria-invalid", "false");
@@ -629,10 +638,7 @@ byId("picture").onchange = async (event) => {
   byId("preview").hidden = true;
   save.disabled = false;
   if (!file) return;
-  if (
-    !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-    file.size > 12 * 1024 * 1024
-  ) {
+  if (!PHOTO_TYPES.includes(file.type) || file.size > MAX_PHOTO_BYTES) {
     byId("error").textContent =
       "Choose a JPG, PNG or WebP picture under 12 MB.";
     event.target.value = "";
@@ -699,7 +705,7 @@ form.onsubmit = (event) => {
   next[categoryIndex][index] = { name, photo, cents };
   const updated = { ...menus, [period]: next };
   try {
-    localStorage.setItem(key, JSON.stringify(updated));
+    localStorage.setItem(menusKey, JSON.stringify(updated));
   } catch {
     byId("error").textContent =
       "Browser storage is full or unavailable. Enable local storage or try a smaller picture.";
@@ -708,10 +714,10 @@ form.onsubmit = (event) => {
   menus = updated;
   if (editingIndex === null) {
     selected[categoryIndex] = index;
-    history.length = 0;
+    selectionHistory.length = 0;
   }
   modal.close();
   draw();
   byId("notice").textContent =
-    editingIndex !== null ? name + " updated." : name + " added to the menu.";
+    editingIndex !== null ? `${name} updated.` : `${name} added to the menu.`;
 };

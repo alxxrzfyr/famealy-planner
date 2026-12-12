@@ -1,5 +1,7 @@
 "use strict";
 
+// Combinatorics panel. Uses the shared menu state from app.js.
+
 // Every selection is drawn without replacement. Keep integers exact throughout.
 function pickCounts(n, r) {
   let permutations = 1n;
@@ -25,11 +27,11 @@ function compute() {
   const label = meals === 1n ? "possible meal" : "possible meals";
   const formatted = meals.toLocaleString("en-US");
   byId("summary-count").textContent =
-    periodNames[period] + " · " + formatted + " " + label;
+    `${periodNames[period]} · ${formatted} ${label}`;
   byId("hero-total").textContent = formatted;
   byId("meal-label").textContent = label;
   const foodCount = (number, name) =>
-    number + " " + name + (number === 1 ? "" : "s");
+    `${number} ${name}${number === 1 ? "" : "s"}`;
   byId("counts").textContent = [
     foodCount(m, "main"),
     foodCount(s, "side"),
@@ -45,7 +47,7 @@ function compute() {
   field.setAttribute("aria-invalid", String(!valid));
   byId("math-error").textContent = valid
     ? ""
-    : "Enter a whole number from 0 to " + n + ".";
+    : `Enter a whole number from 0 to ${n}.`;
   byId("fewer").disabled = valid && r === 0;
   byId("more").disabled = valid && r === n;
 
@@ -74,7 +76,7 @@ function compute() {
 
   const difference = n - r;
   const result = valid ? pickCounts(n, r) : null;
-  function method(
+  function method({
     id,
     symbol,
     denominator,
@@ -83,43 +85,43 @@ function compute() {
     expansion,
     answer,
     noun,
-  ) {
+  }) {
     const formula = tex`${symbol}(n,r)&=\frac{n!}{${denominator}}`;
     const substitution = tex`${symbol}(${n},${r})&=\frac{${n}!}{${substituted}}`;
     const cancel = tex`&=\frac{${n}!}{${simplified}}`;
     const expand = tex`&=${expansion}`;
     const lines = valid ? [formula, substitution, cancel, expand] : [formula];
     typeset(
-      id + "-steps",
+      `${id}-steps`,
       tex`\begin{aligned}${lines.join(tex`\\[.9em]`)}\end{aligned}`,
     );
-    typeset(id + "-symbol", valid ? tex`${symbol}(${n},${r}) =` : "", false);
-    byId(id + "-label").textContent = noun + (answer === 1n ? "" : "s");
-    byId(id + "-answer").textContent = valid
+    typeset(`${id}-symbol`, valid ? tex`${symbol}(${n},${r}) =` : "", false);
+    byId(`${id}-label`).textContent = noun + (answer === 1n ? "" : "s");
+    byId(`${id}-answer`).textContent = valid
       ? answer.toLocaleString("en-US")
       : "—";
   }
   const numerator = valid ? factors(n, r) : "";
-  method(
-    "perm",
-    "P",
-    "(n-r)!",
-    "(" + n + "-" + r + ")!",
-    difference + "!",
-    numerator,
-    result?.permutations,
-    "Arrangement",
-  );
-  method(
-    "comb",
-    "C",
-    tex`r!\,(n-r)!`,
-    tex`${r}!\,(${n}-${r})!`,
-    tex`${r}!\,${difference}!`,
-    valid ? tex`\frac{${numerator}}{${factors(r, r)}}` : "",
-    result?.combinations,
-    "Group",
-  );
+  method({
+    id: "perm",
+    symbol: "P",
+    denominator: "(n-r)!",
+    substituted: `(${n}-${r})!`,
+    simplified: `${difference}!`,
+    expansion: numerator,
+    answer: result?.permutations,
+    noun: "Arrangement",
+  });
+  method({
+    id: "comb",
+    symbol: "C",
+    denominator: tex`r!\,(n-r)!`,
+    substituted: tex`${r}!\,(${n}-${r})!`,
+    simplified: tex`${r}!\,${difference}!`,
+    expansion: valid ? tex`\frac{${numerator}}{${factors(r, r)}}` : "",
+    answer: result?.combinations,
+    noun: "Group",
+  });
 }
 
 byId("take").oninput = () => {
@@ -141,7 +143,11 @@ computation.ontoggle = () => {
     computation.scrollIntoView({ block: "start" });
   } else if (location.hash === "#computation") {
     // A reload after closing the panel should keep it closed.
-    window.history.replaceState(window.history.state, "", location.href.split("#")[0]);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      location.href.split("#")[0],
+    );
   }
 };
 document.querySelector(".jump").onclick = () => {
