@@ -1,4 +1,8 @@
 "use strict";
+
+// Menu state, theme switching, and the food editor.
+// Loaded before board.js, which renders the board and shares these helpers.
+
 const byId = (id) => document.getElementById(id);
 const labels = ["Main dish", "Side dish", "Drink"];
 const periods = ["breakfast", "lunch", "dinner"];
@@ -28,11 +32,13 @@ function getStoredTheme() {
     return null;
   }
 }
+
 function getCurrentTheme() {
   const attr = document.documentElement.dataset.theme;
   if (attr === "dark" || attr === "light") return attr;
   return getStoredTheme() || (themeMedia.matches ? "dark" : "light");
 }
+
 function syncThemeUI(theme) {
   const root = document.documentElement;
   root.dataset.theme = theme;
@@ -53,6 +59,7 @@ function syncThemeUI(theme) {
     if (label) label.textContent = isDark ? "Light" : "Dark";
   }
 }
+
 let requestedTheme = getCurrentTheme();
 let themeTransition = null;
 
@@ -133,13 +140,15 @@ function setTheme(
     root.classList.remove("theme-vt");
   });
 }
+
 const themeToggle = byId("theme-toggle");
 if (themeToggle) {
-  themeToggle.onclick = () => {
+  themeToggle.addEventListener("click", () => {
     const next = requestedTheme === "dark" ? "light" : "dark";
     setTheme(next, themeToggle, true, true);
-  };
+  });
 }
+
 const onSystemThemeChange = (event) => {
   if (!getStoredTheme()) {
     setTheme(event.matches ? "dark" : "light", null, false, false);
@@ -150,6 +159,7 @@ if (typeof themeMedia.addEventListener === "function") {
 } else if (typeof themeMedia.addListener === "function") {
   themeMedia.addListener(onSystemThemeChange);
 }
+
 syncThemeUI(getCurrentTheme());
 
 // Menu state
@@ -181,6 +191,7 @@ function loadMenus() {
   } catch {}
   return result;
 }
+
 let menus = loadMenus();
 let period = "breakfast";
 const selection = Object.fromEntries(periods.map((name) => [name, [0, 0, 0]]));
@@ -197,6 +208,7 @@ try {
   )
     dailyBudget = Math.round(Number(saved) * 100);
 } catch {}
+
 let selected = selection[period];
 let manualPickCount = false;
 
@@ -218,6 +230,7 @@ function periodCost(name, pick = selection[name]) {
     ? prices.reduce((a, b) => a + b, 0)
     : null;
 }
+
 function dailyCost() {
   const active = activePeriods();
   if (!active.length) return null;
@@ -226,19 +239,23 @@ function dailyCost() {
     ? costs.reduce((a, b) => a + b, 0)
     : null;
 }
+
 function snapshotSelection() {
   return Object.fromEntries(
     periods.map((name) => [name, [...selection[name]]]),
   );
 }
+
 function restoreSelection(snap) {
   for (const name of periods) selection[name].splice(0, 3, ...snap[name]);
 }
+
 function formatPeriodList(list) {
   const names = list.map((name) => periodNames[name]);
   if (names.length <= 1) return names[0] || "";
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
+
 function sanitizeMoneyInput(field) {
   let cleaned = field.value.replace(/[^0-9.]/g, "");
   const dot = cleaned.indexOf(".");
@@ -255,6 +272,7 @@ function sanitizeMoneyInput(field) {
   if (field.value !== cleaned) field.value = cleaned;
   return cleaned;
 }
+
 function validateMoneyField(field, label, allowEmpty = false) {
   const raw = sanitizeMoneyInput(field).trim();
   if (raw === "") {
@@ -287,15 +305,17 @@ function validateMoneyField(field, label, allowEmpty = false) {
   field.setAttribute("aria-invalid", "false");
   return { valid: true, cents, message: "" };
 }
+
 // Menu library
 document.querySelectorAll("[name=period]").forEach((control) => {
-  control.onchange = () => {
+  control.addEventListener("change", () => {
     period = control.value;
     selected = selection[period];
     manualPickCount = false;
     draw();
-  };
+  });
 });
+
 function deleteFood(category, index) {
   const rows = menu();
   const item = rows[category]?.[index];
@@ -320,6 +340,7 @@ function deleteFood(category, index) {
   draw();
   byId("notice").textContent = `${item.name} removed from menu.`;
 }
+
 function drawShelf(rows) {
   const total = rows.reduce((sum, row) => sum + row.length, 0);
   byId("shelf").hidden = total === 0;
@@ -360,7 +381,7 @@ function drawShelf(rows) {
       action.className = "pick-status";
       action.textContent = active ? "In meal" : "Use";
       pick.append(preview, caption, action);
-      pick.onclick = () => {
+      pick.addEventListener("click", () => {
         selected[category] = index;
         selectionHistory.length = 0;
         draw();
@@ -368,7 +389,7 @@ function drawShelf(rows) {
           .querySelector(`[data-food="${category}-${index}"]`)
           .focus({ preventScroll: true });
         byId("notice").textContent = `${item.name} selected.`;
-      };
+      });
       const rowElement = document.createElement("div");
       rowElement.className = "shelf-row";
       const edit = document.createElement("button");
@@ -376,13 +397,13 @@ function drawShelf(rows) {
       edit.className = "edit-price";
       edit.textContent = Number.isInteger(item.cents) ? "Edit" : "Set price";
       edit.setAttribute("aria-label", `Edit ${item.name}`);
-      edit.onclick = () => openFood(category, index);
+      edit.addEventListener("click", () => openFood(category, index));
       const del = document.createElement("button");
       del.type = "button";
       del.className = "delete-food";
       del.textContent = "Delete";
       del.setAttribute("aria-label", `Delete ${item.name}`);
-      del.onclick = () => deleteFood(category, index);
+      del.addEventListener("click", () => deleteFood(category, index));
       const rowActions = document.createElement("div");
       rowActions.className = "shelf-actions";
       rowActions.append(edit, del);
@@ -393,7 +414,9 @@ function drawShelf(rows) {
   if (!list.childElementCount)
     list.textContent = "No foods in this category yet.";
 }
-byId("shelf-category").onchange = () => drawShelf(menu());
+
+byId("shelf-category").addEventListener("change", () => drawShelf(menu()));
+
 // Rendering
 function draw() {
   const rows = menu();
@@ -407,6 +430,7 @@ function draw() {
   paintBoard();
   compute();
 }
+
 const budgetModal = byId("budget-modal");
 function showBudgetPopup(message) {
   byId("budget-modal-message").textContent = message;
@@ -414,13 +438,14 @@ function showBudgetPopup(message) {
   budgetModal.showModal();
   byId("budget-ok").focus();
 }
-byId("budget-close").onclick = () => budgetModal.close();
-byId("budget-ok").onclick = () => budgetModal.close();
-byId("previous").onclick = () => {
+
+byId("budget-close").addEventListener("click", () => budgetModal.close());
+byId("budget-ok").addEventListener("click", () => budgetModal.close());
+byId("previous").addEventListener("click", () => {
   if (!selectionHistory.length) return;
   restoreSelection(selectionHistory.pop());
   draw();
-};
+});
 // Shuffling
 function shuffle(list) {
   const copy = list.slice();
@@ -430,6 +455,7 @@ function shuffle(list) {
   }
   return copy;
 }
+
 function pickRandomPeriodCombo(rows, cap, avoid) {
   const [mains, sides, drinks] = rows.map(shuffle);
   const minSide =
@@ -465,7 +491,8 @@ function pickRandomPeriodCombo(rows, cap, avoid) {
     return different[Math.floor(Math.random() * different.length)];
   return same;
 }
-byId("swap").onclick = () => {
+
+byId("swap").addEventListener("click", () => {
   const budget = dailyBudget;
   const active = activePeriods();
   if (!active.length) return;
@@ -562,7 +589,7 @@ byId("swap").onclick = () => {
   for (const p of active) selection[p].splice(0, 3, ...chosen[p]);
   draw();
   byId("notice").textContent = "Swapped daily meal combination within budget.";
-};
+});
 // Food editor
 const modal = byId("food-modal");
 const form = byId("insert");
@@ -599,7 +626,8 @@ function openFood(category, index = null) {
   modal.showModal();
   byId(item && !isFree ? "food-price" : "food-name").focus();
 }
-byId("food-free").onchange = (event) => {
+
+byId("food-free").addEventListener("change", (event) => {
   const priceField = byId("food-price");
   if (event.target.checked) {
     priceField.value = "0";
@@ -611,24 +639,26 @@ byId("food-free").onchange = (event) => {
     if (priceField.value === "0") priceField.value = "";
     priceField.focus();
   }
-};
-byId("food-price").oninput = (event) => {
+});
+
+byId("food-price").addEventListener("input", (event) => {
   const check = validateMoneyField(event.target, "Estimated price", true);
   byId("error").textContent = check.message;
-};
+});
 labels.forEach((label, i) => {
   const button = document.createElement("button");
   button.className = "slot";
   button.setAttribute("aria-label", `Add ${label.toLowerCase()}`);
   button.innerHTML = `<span class="plus" aria-hidden="true">+</span><strong>${label}</strong><small id="count${i}"></small>`;
-  button.onclick = () => openFood(i);
+  button.addEventListener("click", () => openFood(i));
   byId("categories").append(button);
 });
-byId("cancel").onclick = () => modal.close();
-modal.onclose = () => {
+
+byId("cancel").addEventListener("click", () => modal.close());
+modal.addEventListener("close", () => {
   revision++;
-};
-byId("picture").onchange = async (event) => {
+});
+byId("picture").addEventListener("change", async (event) => {
   const version = ++revision;
   const file = event.target.files[0];
   const save = form.querySelector(".submit");
@@ -670,8 +700,9 @@ byId("picture").onchange = async (event) => {
     URL.revokeObjectURL(url);
     if (version === revision) save.disabled = false;
   }
-};
-form.onsubmit = (event) => {
+});
+
+form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (form.querySelector(".submit").disabled) return;
   const name = byId("food-name").value.trim();
@@ -720,4 +751,4 @@ form.onsubmit = (event) => {
   draw();
   byId("notice").textContent =
     editingIndex !== null ? `${name} updated.` : `${name} added to the menu.`;
-};
+});

@@ -47,6 +47,7 @@ try {
   )
     weights = saved;
 } catch {}
+
 function divide(total, ratio) {
   if (total === null) return [null, null, null];
   const exact = ratio.map((n) => (total * n) / sum(ratio));
@@ -59,15 +60,18 @@ function divide(total, ratio) {
   for (let i = 0; i < remainder; i++) rounded[order[i]]++;
   return rounded;
 }
+
 function balance(cost, limit) {
   if (cost === null) return "Price needed";
   if (limit === null) return "No limit";
   return `${pesos(Math.abs(limit - cost))}${cost > limit ? " over" : " left"}`;
 }
+
 function splitBar(values) {
   const all = sum(values);
   return `<div class="splitBar" aria-hidden="true">${values.map((v, i) => `<i class="p${i}" style="width:${all ? (v * 100) / all : 0}%"></i>`).join("")}</div>`;
 }
+
 function showSplit() {
   const field = byId("budget");
   field.value = dailyBudget === null ? "" : dailyBudget / 100;
@@ -80,6 +84,7 @@ function showSplit() {
   fillFields(weights);
   byId("allocation").showModal();
 }
+
 const fields = () =>
   Array.from(document.querySelectorAll("#shareFields input"));
 function fillFields(ratio) {
@@ -92,6 +97,7 @@ function fillFields(ratio) {
   });
   validateSplit();
 }
+
 function validateSplit() {
   const target = readCents(byId("budget")),
     amounts = fields().map(readCents);
@@ -112,10 +118,11 @@ function validateSplit() {
   el("#shares .submit").disabled = error;
   return !error;
 }
-byId("budget").oninput = () => fillFields(weights);
-byId("shareFields").oninput = validateSplit;
-byId("shares").onsubmit = (e) => {
-  e.preventDefault();
+
+byId("budget").addEventListener("input", () => fillFields(weights));
+byId("shareFields").addEventListener("input", validateSplit);
+byId("shares").addEventListener("submit", (event) => {
+  event.preventDefault();
   if (!validateSplit()) return;
   const values = fields().map(readCents);
   if (sum(values)) weights = values;
@@ -129,11 +136,12 @@ byId("shares").onsubmit = (e) => {
   }
   byId("allocation").close();
   paintBoard();
-};
+});
 function choosePeriod(i) {
   const radio = el(`input[value="${periods[i]}"]`);
   if (!radio.checked) radio.click();
 }
+
 function browse(i = periods.indexOf(period), category = -1, add = false) {
   choosePeriod(i);
   const dialog = byId("library");
@@ -144,6 +152,7 @@ function browse(i = periods.indexOf(period), category = -1, add = false) {
   dialog.scrollTop = 0;
   drawMenuHeader();
 }
+
 function drawMenuHeader() {
   byId("periodTabs").innerHTML = periods
     .map(
@@ -153,6 +162,7 @@ function drawMenuHeader() {
     .join("");
   byId("menuTitle").textContent = `${periodNames[period]} menu`;
 }
+
 function swapOne(i) {
   const p = periods[i];
   if (!isPeriodComplete(p)) return browse(i, -1, true);
@@ -193,11 +203,13 @@ function swapOne(i) {
   byId("notice").textContent = `${periodNames[p]} shuffled.`;
   el(`[data-action="one"][data-i="${i}"]`).focus({ preventScroll: true });
 }
+
 function foodPrice(food) {
   if (!food) return "";
   if (food.cents === 0) return "Free";
   return Number.isInteger(food.cents) ? pesos(food.cents) : "Set price";
 }
+
 function foodTile(p, i, c) {
   const food = menus[p][c][selection[p][c]];
   const name = food ? escapeText(food.name) : `Add ${labels[c].toLowerCase()}`;
@@ -211,6 +223,7 @@ function foodTile(p, i, c) {
   ${image}<span class="foodName"><small>${labels[c]}</small><b title="${name}">${name}</b></span><strong>${price}</strong>
  </button>`;
 }
+
 function column(p, i, limit) {
   const cost = periodCost(p);
   const complete = isPeriodComplete(p);
@@ -238,6 +251,7 @@ function column(p, i, limit) {
    </div>
  </article>`;
 }
+
 function paintBoard() {
   const limit = dailyBudget;
   const values = divide(limit, weights);
@@ -265,6 +279,7 @@ function paintBoard() {
 
   drawMenuHeader();
 }
+
 document.addEventListener("click", (e) => {
   const button = e.target.closest("[data-action]");
   if (!button) return;

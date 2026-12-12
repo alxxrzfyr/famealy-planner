@@ -124,20 +124,22 @@ function compute() {
   });
 }
 
-byId("take").oninput = () => {
+byId("take").addEventListener("input", () => {
   manualPickCount = true;
   compute();
-};
+});
 function stepPick(delta) {
   const field = byId("take");
   const value = Number.isInteger(field.valueAsNumber) ? field.valueAsNumber : 0;
   field.value = Math.max(0, Math.min(Number(field.max), value + delta));
   field.dispatchEvent(new Event("input"));
 }
-byId("fewer").onclick = () => stepPick(-1);
-byId("more").onclick = () => stepPick(1);
+
+byId("fewer").addEventListener("click", () => stepPick(-1));
+byId("more").addEventListener("click", () => stepPick(1));
+
 const computation = byId("computation");
-computation.ontoggle = () => {
+computation.addEventListener("toggle", () => {
   if (computation.open) {
     compute();
     computation.scrollIntoView({ block: "start" });
@@ -149,8 +151,9 @@ computation.ontoggle = () => {
       location.href.split("#")[0],
     );
   }
-};
-document.querySelector(".jump").onclick = () => {
+});
+
+document.querySelector(".jump").addEventListener("click", () => {
   computation.open = true;
-};
+});
 if (location.hash === "#computation") computation.open = true;
