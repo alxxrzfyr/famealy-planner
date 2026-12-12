@@ -1038,9 +1038,6 @@ main {
   object-fit: cover;
   transition: transform 0.42s var(--ease);
 }
-.foodTile .illustrated {
-  filter: drop-shadow(0 4px 3px #291b0c22);
-}
 .initial {
   background: var(--wash);
   display: grid;
@@ -1672,9 +1669,6 @@ main {
   .foodTile img,
   .foodTile .initial {
     width: min(88%, 19vw, 92px);
-  }
-  .foodTile .illustrated {
-    filter: drop-shadow(0 5px 4px #30190425);
   }
   .foodName {
     width: 100%;
