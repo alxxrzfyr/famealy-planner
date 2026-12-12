@@ -33,11 +33,12 @@ function syncThemeUI(theme) {
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "#0b1120" : "#f3f6fb");
+    meta.setAttribute("content", theme === "dark" ? "#101017" : "#f7f8fc");
   }
   const toggle = byId("theme-toggle");
   if (toggle) {
     const isDark = theme === "dark";
+    toggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
     toggle.setAttribute("aria-pressed", String(isDark));
     toggle.setAttribute(
       "aria-label",
@@ -47,81 +48,77 @@ function syncThemeUI(theme) {
     if (label) label.textContent = isDark ? "Light" : "Dark";
   }
 }
-async function setTheme(
-  nextTheme,
-  triggerEl = null,
-  persist = true,
-  announce = false,
-) {
+let requestedTheme = getCurrentTheme();
+let themeTransition = null;
+
+function setTheme(nextTheme, triggerEl = null, persist = true, announce = false) {
+  requestedTheme = nextTheme;
   if (persist) {
     try {
       localStorage.setItem(themeKey, nextTheme);
     } catch {}
   }
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
   const root = document.documentElement;
-  if (!reduceMotion && typeof document.startViewTransition === "function") {
-    let x = window.innerWidth - 40;
-    let y = 36;
-    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
-      const rect = triggerEl.getBoundingClientRect();
-      x = rect.left + rect.width / 2;
-      y = rect.top + rect.height / 2;
-    }
-    const endRadius =
-      Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y),
-      ) + 24;
-    root.classList.add("theme-vt");
-    const vt = document.startViewTransition(() => {
-      syncThemeUI(nextTheme);
-    });
-    try {
-      await vt.ready;
-      root.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 520,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        },
-      );
-    } catch {
-    } finally {
-      vt.finished.finally(() => {
-        root.classList.remove("theme-vt");
-      });
-    }
-  } else {
-    if (!reduceMotion) {
-      root.classList.add("theme-transitioning");
-      clearTimeout(themeTimer);
-      themeTimer = setTimeout(() => {
-        root.classList.remove("theme-transitioning");
-      }, 460);
-    }
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const apply = () => {
+    // A second tap may arrive before the first snapshot finishes.
+    if (requestedTheme !== nextTheme) return;
     syncThemeUI(nextTheme);
-  }
-  if (announce) {
-    const notice = byId("notice");
-    if (notice) {
-      notice.textContent =
+    if (announce) {
+      byId("notice").textContent =
         nextTheme === "dark" ? "Dark mode enabled." : "Light mode enabled.";
     }
+  };
+
+  themeTransition?.skipTransition();
+  themeTransition = null;
+  clearTimeout(themeTimer);
+  root.classList.remove("theme-transitioning", "theme-vt");
+  if (reduced || document.visibilityState === "hidden") {
+    apply();
+    return;
   }
+  if (!document.startViewTransition) {
+    root.classList.add("theme-transitioning");
+    apply();
+    themeTimer = setTimeout(() => root.classList.remove("theme-transitioning"), 400);
+    return;
+  }
+
+  const rect = triggerEl?.getBoundingClientRect();
+  const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
+  const y = rect ? rect.top + rect.height / 2 : 0;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  // The outer tenth of the radial mask fades out. Extend it past every corner.
+  const edge = Math.ceil(radius / 0.9) + 2;
+  const mask = (r) => ({
+    maskSize: `${2*r}px ${2*r}px`,
+    maskPosition: `${x-r}px ${y-r}px`,
+  });
+  root.classList.add("theme-vt");
+  const transition = document.startViewTransition(apply);
+  themeTransition = transition;
+  transition.ready.then(() => {
+    if (themeTransition !== transition) return;
+    root.animate([mask(12), mask(edge)], {
+      duration: Math.min(650, 370 + radius * 0.16),
+      easing: "cubic-bezier(.36, .03, .16, 1)",
+      fill: "both",
+      pseudoElement: "::view-transition-new(root)",
+    });
+  }).catch(() => {
+    // Skipping a transition still runs its update callback.
+  });
+  transition.finished.finally(() => {
+    if (themeTransition !== transition) return;
+    themeTransition = null;
+    root.classList.remove("theme-vt");
+  });
 }
 const themeToggle = byId("theme-toggle");
 if (themeToggle) {
   themeToggle.onclick = () => {
-    const next = getCurrentTheme() === "dark" ? "light" : "dark";
+    const next = requestedTheme === "dark" ? "light" : "dark";
     setTheme(next, themeToggle, true, true);
   };
 }
@@ -136,6 +133,48 @@ if (typeof themeMedia.addEventListener === "function") {
   themeMedia.addListener(onSystemThemeChange);
 }
 syncThemeUI(getCurrentTheme());
+function starterMenus() {
+  const recipes = {
+    toast: ["Egg toast", 55],
+    pancakes: ["Pancakes", 65],
+    katsu: ["Chicken katsu", 95],
+    salmon: ["Grilled salmon", 105],
+    sushi: ["Maki rolls", 85],
+    rice: ["Garlic rice", 20],
+    cucumber: ["Cucumber salad", 25],
+    tomato: ["Caprese salad", 35],
+    apple: ["Apple slices", 20],
+    juice: ["Orange juice", 30],
+    coffee: ["Café latte", 45],
+    milk: ["Fresh milk", 25],
+    tea: ["Iced tea", 20],
+  };
+  function food(id) {
+    const [name, pesos] = recipes[id];
+    return { name, cents: pesos * 100, photo: "assets/foods/" + id + ".webp" };
+  }
+  function meal(...categories) {
+    return categories.map((row) => row.split(" ").map(food));
+  }
+  return {
+    breakfast: meal(
+      "toast pancakes sushi katsu",
+      "apple rice cucumber tomato",
+      "coffee juice tea milk",
+    ),
+    lunch: meal(
+      "katsu salmon sushi toast",
+      "cucumber tomato rice apple",
+      "juice coffee tea milk",
+    ),
+    dinner: meal(
+      "salmon sushi katsu toast",
+      "rice tomato cucumber apple",
+      "tea juice milk coffee",
+    ),
+  };
+}
+
 function loadMenus() {
   const empty = () => [[], [], []];
   const result = Object.fromEntries(periods.map((period) => [period, empty()]));
@@ -153,6 +192,7 @@ function loadMenus() {
       }
     } else {
       const legacy = JSON.parse(localStorage.getItem("mealcombo.foods.v1"));
+      if (legacy === null) return starterMenus();
       if (
         Array.isArray(legacy) &&
         legacy.length === 3 &&
@@ -167,9 +207,17 @@ let menus = loadMenus();
 let period = "breakfast";
 const selection = Object.fromEntries(periods.map((name) => [name, [0, 0, 0]]));
 const history = [];
-let dailyBudget = "";
+let dailyBudget = 50000;
 try {
-  dailyBudget = localStorage.getItem(budgetKey) || "";
+  const saved = localStorage.getItem(budgetKey);
+  if (saved === "") dailyBudget = null;
+  else if (
+    saved !== null &&
+    Number.isFinite(Number(saved)) &&
+    Number(saved) >= 0 &&
+    Number(saved) <= MAX_BUDGET
+  )
+    dailyBudget = Math.round(Number(saved) * 100);
 } catch {}
 let selected = selection[period];
 let manualPickCount = false;
@@ -262,21 +310,10 @@ function validateMoneyField(field, label, allowEmpty = false) {
   field.setAttribute("aria-invalid", "false");
   return { valid: true, cents, message: "" };
 }
-byId("budget").value = dailyBudget;
-byId("budget-error").textContent = validateMoneyField(
-  byId("budget"),
-  "Daily budget",
-  true,
-).message;
 document.querySelectorAll("[name=period]").forEach((control) => {
   control.onchange = () => {
     period = control.value;
     selected = selection[period];
-    byId("budget-error").textContent = validateMoneyField(
-      byId("budget"),
-      "Daily budget",
-      true,
-    ).message;
     manualPickCount = false;
     draw();
   };
@@ -380,307 +417,26 @@ function drawShelf(rows) {
 byId("shelf-category").onchange = () => drawShelf(menu());
 function draw() {
   const rows = menu();
-  byId("suggestion").replaceChildren();
-  rows.forEach((row, i) => {
-    const item = row[selected[i]];
-    const tile = document.createElement("div");
-    tile.className = "food";
-    const art = document.createElement("div");
-    art.className = "art";
-    if (!item) {
-      tile.classList.add("empty");
-      art.textContent = "—";
-      art.setAttribute("aria-hidden", "true");
-    } else if (item.photo) {
-      const image = new Image();
-      image.alt = "";
-      image.src = item.photo;
-      art.append(image);
-    } else {
-      art.classList.add("food-initial");
-      art.textContent = item.name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => Array.from(word)[0])
-        .join("")
-        .toUpperCase();
-      art.setAttribute("aria-hidden", "true");
-    }
-    const name = document.createElement("b"),
-      category = document.createElement("small");
-    name.textContent = item ? item.name : labels[i];
-    if (item) {
-      name.title = item.name;
-      const price = document.createElement("span");
-      price.className = item.cents === 0 ? "food-price is-free" : "food-price";
-      price.textContent = itemPriceText(item.cents);
-      category.textContent = labels[i];
-      tile.append(art, name, price, category);
-    } else {
-      category.textContent = "Awaiting food";
-      tile.append(art, name, category);
-    }
-    byId("suggestion").append(tile);
-    byId("count" + i).textContent = row.length + " on menu";
-  });
+  rows.forEach(
+    (row, i) => (byId("count" + i).textContent = row.length + " on menu"),
+  );
   drawShelf(rows);
-  updateSuggestionStatus();
-  if (!manualPickCount)
-    byId("take").value = Math.min(
-      3,
-      rows.reduce((sum, row) => sum + row.length, 0),
-    );
+  byId("previous").disabled = history.length === 0;
+  byId("swap").disabled = activePeriods().length === 0;
+  byId("suggest-help").textContent = "";
+  paintBoard();
   compute();
 }
-function showSteps(id, steps) {
-  const list = byId(id);
-  list.replaceChildren();
-  for (const [title, example, explanation] of steps) {
-    const card = document.createElement("li");
-    for (const [tag, text] of [
-      ["h4", title],
-      ["strong", example],
-      ["p", explanation],
-    ]) {
-      const element = document.createElement(tag);
-      element.textContent = text;
-      card.append(element);
-    }
-    list.append(card);
-  }
-}
-function compute() {
-  const rows = menu();
-  const [mains, sides, drinks] = rows.map((row) => row.length);
-  const n = mains + sides + drinks;
-  const pairs = BigInt(mains) * BigInt(sides);
-  const meals = pairs * BigInt(drinks);
-  byId("hero-total").textContent = meals;
-  byId("counts").textContent =
-    "Menu items (n) = " +
-    n +
-    " (" +
-    mains +
-    " mains + " +
-    sides +
-    " sides + " +
-    drinks +
-    " drinks)";
-  showSteps("fcp-steps", [
-    [
-      "Given choices",
-      "Mains = " + mains + ", Sides = " + sides + ", Drinks = " + drinks,
-      "Count how many foods are in each category.",
-    ],
-    [
-      "Multiply all categories",
-      mains + " × " + sides + " × " + drinks,
-      mains +
-        " × " +
-        sides +
-        " = " +
-        pairs +
-        " main-and-side pairs, then multiply by " +
-        drinks +
-        " drinks.",
-    ],
-    [
-      "Final Answer",
-      meals + (meals === 1n ? " possible meal" : " possible meals"),
-      "Total unique meal combos (1 main, 1 side, 1 drink).",
-    ],
-  ]);
-  const field = byId("take");
-  field.max = n;
-  field.disabled = n === 0;
-  if (n === 0) {
-    field.value = "0";
-    field.setAttribute("aria-invalid", "false");
-    byId("math-error").textContent = "";
-    showSteps("perm-steps", [
-      [
-        "Add foods first",
-        "n = 0 foods",
-        "Add at least 1 food to this meal time to compute P(n, r).",
-      ],
-    ]);
-    showSteps("comb-steps", [
-      [
-        "Add foods first",
-        "n = 0 foods",
-        "Add at least 1 food to this meal time to compute C(n, r).",
-      ],
-    ]);
-    return;
-  }
-  const r = Number(field.value);
-  const valid = field.checkValidity() && Number.isInteger(r);
-  field.setAttribute("aria-invalid", String(!valid));
-  byId("math-error").textContent = valid
-    ? ""
-    : "Enter a whole number from 0 to " + n + ".";
-  if (!valid) {
-    showSteps("perm-steps", []);
-    showSteps("comb-steps", []);
-    return;
-  }
-  let orders = 1n,
-    repeats = 1n;
-  for (let i = 0; i < r; i++) {
-    orders *= BigInt(n - i);
-    repeats *= BigInt(i + 1);
-  }
-  const comb = orders / repeats;
-  const diff = n - r;
-  function factors(start, length) {
-    if (!length) return "1";
-    if (length > 6)
-      return start + " × " + (start - 1) + " × … × " + (start - length + 1);
-    return Array.from({ length }, (_, i) => start - i).join(" × ");
-  }
-  const permFactors = factors(n, r);
-  const rFactors = factors(r, r);
-  const permStep2Formula =
-    r === 0
-      ? n + "! ÷ " + n + "! = 1"
-      : n + "! ÷ " + diff + "! = " + permFactors;
-  const permStep2Explain =
-    r === 0
-      ? "Any factorial divided by itself equals 1 (and 0! = 1)."
-      : r === 1
-        ? "Cancel " + diff + "! from top and bottom, leaving " + n + "."
-        : diff === 0
-          ? "Since 0! = 1, multiply all numbers from " + n + " down to 1."
-          : "Cancel " +
-            diff +
-            "! from top and bottom, leaving " +
-            r +
-            " numbers to multiply.";
-  showSteps("perm-steps", [
-    [
-      "Substitute n and r",
-      "P(" + n + ", " + r + ") = " + n + "! ÷ (" + n + " − " + r + ")!",
-      "n = " + n + " total foods, r = " + r + " foods picked.",
-    ],
-    ["Simplify the factorials", permStep2Formula, permStep2Explain],
-    [
-      "Final Answer",
-      "P(" + n + ", " + r + ") = " + orders,
-      "There " +
-        (orders === 1n ? "is " : "are ") +
-        orders +
-        " ordered " +
-        (orders === 1n ? "arrangement" : "arrangements") +
-        " (order matters).",
-    ],
-  ]);
-  const combStep2Formula =
-    r === 0
-      ? "1 ÷ 1 = 1"
-      : r === 1
-        ? orders + " ÷ 1 = " + comb
-        : orders + " ÷ (" + rFactors + ") = " + orders + " ÷ " + repeats;
-  const combStep2Explain =
-    r === 0
-      ? "Since 0! = 1, there is 1 way to pick 0 foods."
-      : r === 1
-        ? "Since 1! = 1, dividing by 1 keeps " + comb + "."
-        : "Divide the permutation (" +
-          orders +
-          ") by r! (" +
-          r +
-          "! = " +
-          repeats +
-          ") to remove duplicate orders.";
-  showSteps("comb-steps", [
-    [
-      "Substitute n and r",
-      "C(" + n + ", " + r + ") = " + n + "! ÷ (" + r + "! × " + diff + "!)",
-      "n = " + n + " total foods, r = " + r + " foods picked.",
-    ],
-    ["Divide P(n, r) by r!", combStep2Formula, combStep2Explain],
-    [
-      "Final Answer",
-      "C(" + n + ", " + r + ") = " + comb,
-      "There " +
-        (comb === 1n ? "is " : "are ") +
-        comb +
-        " unique " +
-        (comb === 1n ? "group" : "groups") +
-        " of " +
-        r +
-        (r === 1 ? " food" : " foods") +
-        " (order does not matter).",
-    ],
-  ]);
-}
-document.querySelector(".jump").onclick = () => {
-  byId("computation").open = true;
-};
-byId("take").oninput = () => {
-  manualPickCount = true;
-  compute();
-};
 const budgetModal = byId("budget-modal");
 function showBudgetPopup(message) {
   byId("budget-modal-message").textContent = message;
-  byId("suggest-help").textContent = "Insufficient budget.";
+
   byId("notice").textContent = "Insufficient budget. " + message;
   budgetModal.showModal();
   byId("budget-ok").focus();
 }
 byId("budget-close").onclick = () => budgetModal.close();
 byId("budget-ok").onclick = () => budgetModal.close();
-function updateSuggestionStatus() {
-  const active = activePeriods();
-  const complete = isPeriodComplete(period);
-  const currentTotal = periodCost(period);
-  const dayTotal = dailyCost();
-  const budgetCheck = validateMoneyField(byId("budget"), "Daily budget", true);
-  const budget = budgetCheck.valid ? budgetCheck.cents : null;
-  const over = budget !== null && dayTotal !== null && dayTotal > budget;
-  byId("previous").disabled = history.length === 0;
-  byId("swap").disabled = !complete;
-  const priceLine = byId("meal-price");
-  priceLine.classList.toggle("over", over);
-  if (!active.length) {
-    priceLine.textContent = "";
-  } else if (dayTotal === null) {
-    priceLine.textContent = "Add prices to estimate the daily total.";
-  } else if (active.length === 1 && complete) {
-    priceLine.textContent =
-      "Estimated total " +
-      priceText(currentTotal) +
-      (over ? " · Over daily budget" : "");
-  } else if (complete && currentTotal !== null) {
-    priceLine.textContent =
-      periodNames[period] +
-      " " +
-      priceText(currentTotal) +
-      " · Daily total " +
-      priceText(dayTotal) +
-      (over ? " · Over daily budget" : "");
-  } else {
-    priceLine.textContent =
-      "Daily total " +
-      priceText(dayTotal) +
-      (over ? " · Over daily budget" : "");
-  }
-  byId("suggest-help").textContent = complete
-    ? ""
-    : "Add a main, a side and a drink to complete your first meal.";
-}
-byId("budget").oninput = (event) => {
-  const check = validateMoneyField(event.target, "Daily budget", true);
-  byId("budget-error").textContent = check.message;
-  if (check.valid) {
-    dailyBudget = event.target.value;
-    try {
-      localStorage.setItem(budgetKey, dailyBudget);
-    } catch {}
-  }
-  updateSuggestionStatus();
-};
 byId("previous").onclick = () => {
   if (!history.length) return;
   restoreSelection(history.pop());
@@ -730,14 +486,7 @@ function pickRandomPeriodCombo(rows, cap, avoid) {
   return same;
 }
 byId("swap").onclick = () => {
-  const field = byId("budget");
-  const budgetCheck = validateMoneyField(field, "Daily budget", true);
-  if (!budgetCheck.valid) {
-    byId("budget-error").textContent = budgetCheck.message;
-    field.focus();
-    return;
-  }
-  const budget = budgetCheck.cents;
+  const budget = dailyBudget;
   const active = activePeriods();
   if (!active.length) return;
   const sameAsCurrent = (candidate) =>
@@ -745,7 +494,7 @@ byId("swap").onclick = () => {
       candidate[p].every((idx, cat) => idx === selection[p][cat]),
     );
   const currentPeriodChanged = (candidate) =>
-    candidate[period].some((idx, cat) => idx !== selection[period][cat]);
+    candidate[period]?.some((idx, cat) => idx !== selection[period][cat]);
   if (budget === null) {
     const candidate = {};
     for (const p of active) {
@@ -764,6 +513,7 @@ byId("swap").onclick = () => {
     history.push(snapshotSelection());
     for (const p of active) selection[p].splice(0, 3, ...candidate[p]);
     draw();
+    byId("notice").textContent = "Shuffled daily meals.";
     return;
   }
   const priced = {};
@@ -1005,13 +755,5 @@ form.onsubmit = (event) => {
   modal.close();
   draw();
   byId("notice").textContent =
-    editingIndex !== null
-      ? name + " updated."
-      : name + " added to the menu and shown in the suggestion.";
-};
-draw();
-byId("computation").ontoggle = () => {
-  byId("disclosure-label").textContent = byId("computation").open
-    ? "Hide computation"
-    : "Show computation";
+    editingIndex !== null ? name + " updated." : name + " added to the menu.";
 };

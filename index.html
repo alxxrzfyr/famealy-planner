@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f3f6fb" />
+    <meta name="theme-color" content="#f7f8fc" />
     <script>
       (() => {
         let theme = "light";
@@ -28,228 +28,359 @@
         document.documentElement.dataset.theme = theme;
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
-          meta.setAttribute("content", theme === "dark" ? "#0b1120" : "#f3f6fb");
+          meta.setAttribute(
+            "content",
+            theme === "dark" ? "#101017" : "#f7f8fc",
+          );
         }
       })();
     </script>
     <title>FaMEALy Planner</title>
     <link rel="icon" href="assets/meal-mark.svg" />
+    <link rel="stylesheet" href="assets/katex/katex.min.css" />
     <link rel="stylesheet" href="style.css" />
+    <script defer src="assets/katex/katex.min.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="computations.js"></script>
+    <script defer src="board.js"></script>
   </head>
+
   <body>
-    <main>
-      <header>
-        <a class="brand" href="./index.html"
+    <header>
+      <a class="brand" href="./index.html" aria-label="FaMEALy Planner home"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 48 48"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            d="M4 23c-1.7 0-2.7 1.4-2.2 3C5.4 37 12 42 24 42s18.6-5 22.2-16c.5-1.6-.5-3-2.2-3H4Z"
+          />
+          <path d="M4 19C5 11 10 6 17 5c0 8-5 14-13 14Z" fill="#ffad37" />
+          <path d="M17 19C19 6 26 2 34 2c-1 10-7 17-17 17Z" fill="#32b984" />
+          <path d="M31 19c2-8 7-10 14-10-1 7-5 10-14 10Z" fill="#957afa" />
+          <path
+            d="M12 28q2 5 8 6"
+            fill="none"
+            stroke="#fff"
+            stroke-linecap="round"
+            stroke-width="3"
+          />
+        </svg>
+        <span>FaMEALy</span></a
+      >
+      <nav>
+        <button id="browse" aria-label="My menu" data-action="browse">
+          My menu
+        </button>
+        <a class="jump" href="#computation" aria-label="View computations"
           ><svg
-            class="brand-mark"
             aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 66 60"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.8"
           >
-            <g
+            <path
+              d="M5 2h14q1 0 1 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 1-2ZM8 7h8M8 11h.1m4 0h.1m4 0h.1M8 15h.1m4 0h.1m4 0h.1M8 18h.1m4 0h.1m4 0h.1"
+            /></svg
+          ><span>Computations</span></a
+        >
+        <button
+          id="theme-toggle"
+          class="theme-toggle"
+          type="button"
+          aria-label="Switch to dark mode"
+          aria-pressed="false"
+          title="Toggle color theme"
+        >
+          <span class="theme-icon" aria-hidden="true">
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
               fill="none"
-              stroke="var(--brand-stroke)"
-              stroke-width="3.4"
+              stroke="currentColor"
+              stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
+              <circle cx="12" cy="12" r="4" />
               <path
-                d="M3 34q28 8 56-2c-3 14-12 20-27 21C18 53 8 47 3 34Z"
-                fill="var(--brand-fill)"
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
               />
-              <path
-                d="M10 31c4-12 11-17 22-14 4-9 15-9 19-4 4 4 4 10 1 15M21 25q4-5 10-3M34 16q4-2 6-8m-3 4-4-5m4 5 7 1M11 42q8 7 18 8M55 29l8-18m-3 3 3-7M20 55h22"
-              />
-            </g></svg>FaMEALy Planner</a
-        >
-        <div class="header-actions">
-          <button
-            id="theme-toggle"
-            class="theme-toggle"
-            type="button"
-            aria-label="Switch to dark mode"
-            aria-pressed="false"
-            title="Toggle color theme"
-          >
-            <span class="theme-icon" aria-hidden="true">
-              <svg
-                class="icon-sun"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path
-                  d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-                />
-              </svg>
-              <svg
-                class="icon-moon"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-              </svg>
-            </span>
-            <span class="theme-label">Dark</span>
-          </button>
-          <a class="jump" href="#computation"
-            >View computations <span aria-hidden="true">↘</span></a
-          >
-        </div>
-      </header>
-      <section class="mast">
-        <div class="hero-copy">
-          <h1>FaMEALy Planner</h1>
-          <p>Build a menu with a main, a side and a drink.</p>
-          <div class="hero-count">
-            <strong id="hero-total"></strong><span>possible meals</span>
-          </div>
-        </div>
-        <img
-          class="hero-art"
-          src="assets/lunch-tray.webp"
-          alt="Chicken and rice, cucumber salad and orange juice on a steel lunch tray"
-        />
-      </section>
-      <div class="meal-options">
-        <fieldset>
-          <legend>Meal time</legend>
-          <label
-            ><input
-              type="radio"
-              name="period"
-              value="breakfast"
-              checked
-            />Breakfast</label
-          ><label><input type="radio" name="period" value="lunch" />Lunch</label
-          ><label
-            ><input type="radio" name="period" value="dinner" />Dinner</label
-          >
-        </fieldset>
-        <label class="budget"
-          >Daily budget (₱)<input
-            id="budget"
-            type="text"
-            inputmode="decimal"
-            maxlength="7"
-            autocomplete="off"
-            placeholder="Max ₱5,000" /><span
-            id="budget-error"
-            role="alert"
-          ></span
-        ></label>
-      </div>
-      <div class="bench">
-        <section class="suggest">
-          <div class="head">
-            <h2>Meal suggestion</h2>
-            <div class="meal-actions">
-              <button id="previous" type="button">← Previous</button
-              ><button id="swap" type="button">
-                Swap meal <span aria-hidden="true">↻</span>
-              </button>
-            </div>
-          </div>
-          <div id="suggestion" aria-live="polite"></div>
-          <p id="meal-price" aria-live="polite"></p>
-          <p id="suggest-help" aria-live="polite"></p>
-        </section>
-        <section class="add">
-          <div class="head"><h2>Add meal</h2></div>
-          <p>Add a food to the menu by choosing its category.</p>
-          <div id="categories"></div>
-          <details id="shelf" hidden>
-            <summary>
-              My menu <small id="shelf-total"></small
-              ><span class="toggle" aria-hidden="true">+</span>
-            </summary>
-            <label class="shelf-filter"
-              >Show
-              <select id="shelf-category">
-                <option value="all">All foods</option>
-                <option value="0">Main dishes</option>
-                <option value="1">Sides</option>
-                <option value="2">Drinks</option>
-              </select></label
+            </svg>
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             >
-            <div id="shelf-list"></div>
-          </details>
-        </section>
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </span>
+          <span class="theme-label">Dark</span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <div class="day-plan">
+      <div class="titlebar">
+        <div>
+          <div id="date"></div>
+          <h1>Meal board</h1>
+        </div>
+        <div class="meal-actions">
+          <button
+            id="previous"
+            type="button"
+            title="Previous selection"
+            aria-label="Previous"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.8"
+            >
+              <path d="M4 12h16M4 12l6-6m-6 6 6 6" /></svg
+            ><span>Previous</span></button
+          ><button id="swap" type="button">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.8"
+            >
+              <path
+                d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3"
+              /></svg
+            >Shuffle day
+          </button>
+
+          <button
+            aria-label="Edit daily budget"
+            title="Edit daily budget"
+            class="limitButton"
+            data-action="split"
+          ></button>
+        </div>
       </div>
-      <footer>
-        <details id="computation">
-          <summary>
-            <span class="math" aria-hidden="true">ƒ</span
-            ><span id="disclosure-label">Show computation</span
-            ><span class="toggle" aria-hidden="true">+</span>
-          </summary>
-          <div class="working">
-            <div class="comp-head">
-              <div>
-                <h2>Count it step by step</h2>
-                <p id="counts"></p>
-              </div>
-              <label class="choose"
-                >Foods to pick (r)
+      <section class="overview" aria-label="Daily budget"></section>
+      <div id="board"></div>
+      <p id="feedback" role="status"></p>
+      <p id="suggest-help" aria-live="polite"></p>
+      </div>
+      <details id="computation">
+        <summary>
+          <span class="math-icon" aria-hidden="true">∑</span>
+          <span>Computations</span>
+          <span class="mathCount" id="summary-count"></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </summary>
+        <div class="working">
+          <div class="tools">
+            <fieldset>
+              <legend>Meal time</legend>
+              <label
+                ><input
+                  type="radio"
+                  name="period"
+                  value="breakfast"
+                  checked
+                /><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.8"
+                >
+                  <path
+                    d="M2 20h20M4 16h16M7 16a5 5 0 0 1 10 0M12 8V2m-3 3 3-3 3 3M2 10l2 2m18-2-2 2"
+                  /></svg
+                >Breakfast</label
+              ><label
+                ><input type="radio" name="period" value="lunch" /><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.8"
+                >
+                  <path
+                    d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+                  /></svg
+                >Lunch</label
+              ><label
+                ><input type="radio" name="period" value="dinner" /><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.8"
+                >
+                  <path d="M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z" /></svg
+                >Dinner</label
+              >
+            </fieldset>
+            <p id="counts"></p>
+          </div>
+          <section class="counting">
+            <div>
+              <h2>Fundamental Counting Principle</h2>
+              <p>Choose one main, one side and one drink.</p>
+            </div>
+            <div id="fcp-steps" class="equations"></div>
+            <div class="count-total">
+              <div><span id="meal-symbol"></span> <strong id="hero-total"></strong></div><span id="meal-label"></span>
+            </div>
+          </section>
+          <div class="selection-tools">
+            <div>
+              <h2>Permutations and combinations</h2>
+              <p>
+                Pick from all foods in this menu without repeating any food.
+              </p>
+              <div id="pool" class="equations"></div>
+            </div>
+            <div class="pick-controls">
+              <label for="take">Foods to pick <span id="r-label"></span></label>
+              <div class="stepper">
+                <button
+                  type="button"
+                  id="fewer"
+                  aria-label="Pick one fewer food"
+                >
+                  −
+                </button>
                 <input
                   id="take"
                   type="number"
-                  value="3"
                   min="0"
+                  value="3"
                   step="1"
                   required
-              /></label>
-            </div>
-            <p id="math-error" role="alert"></p>
-            <section class="lesson fcp-bar">
-              <div class="lesson-head">
-                <div>
-                  <h3>Fundamental Counting Principle</h3>
-                  <p>Multiply the number of choices in each category.</p>
-                </div>
-                <span class="formula">Mains × Sides × Drinks</span>
+                  inputmode="numeric"
+                  aria-describedby="math-error"
+                />
+                <button type="button" id="more" aria-label="Pick one more food">
+                  +
+                </button>
               </div>
-              <ol id="fcp-steps" class="fcp-steps"></ol>
-            </section>
-            <div class="pc-grid">
-              <section class="lesson">
-                <div class="lesson-head">
-                  <div>
-                    <h3>Permutation</h3>
-                    <p>Order matters (A, B ≠ B, A)</p>
-                  </div>
-                  <span class="formula">P(n, r) = n! ÷ (n − r)!</span>
-                </div>
-                <ol id="perm-steps"></ol>
-              </section>
-              <section class="lesson">
-                <div class="lesson-head">
-                  <div>
-                    <h3>Combination</h3>
-                    <p>Order does not matter ({A, B} = {B, A})</p>
-                  </div>
-                  <span class="formula">C(n, r) = n! ÷ [r! × (n − r)!]</span>
-                </div>
-                <ol id="comb-steps"></ol>
-              </section>
             </div>
           </div>
-        </details>
-      </footer>
+          <p id="math-error" role="alert"></p>
+          <div class="methods">
+            <section class="method">
+              <div class="method-title">
+                <h3>Permutation</h3>
+                <span>Order matters</span>
+              </div>
+              <p>AB and BA count as two arrangements.</p>
+              <div class="equations" id="perm-steps"></div>
+              <div class="answer">
+                <span id="perm-label"></span>
+                <div><span id="perm-symbol"></span> <output for="take" id="perm-answer"></output></div>
+              </div>
+            </section>
+            <section class="method">
+              <div class="method-title">
+                <h3>Combination</h3>
+                <span>Order doesn’t matter</span>
+              </div>
+              <p>AB and BA count as one group.</p>
+              <div class="equations" id="comb-steps"></div>
+              <div class="answer">
+                <span id="comb-label"></span>
+                <div><span id="comb-symbol"></span> <output for="take" id="comb-answer"></output></div>
+              </div>
+            </section>
+          </div>
+          <p class="factorial-note">
+            <span id="factorial"></span><span id="factorial-rule"></span>
+          </p>
+        </div>
+      </details>
     </main>
+    <dialog id="library" aria-labelledby="menuTitle">
+      <div class="head">
+        <h2 id="menuTitle">My menu</h2>
+        <button class="close" data-action="close" aria-label="Close">×</button>
+      </div>
+      <div id="periodTabs"></div>
+      <section class="add">
+        <div class="head"><h2>Add food</h2></div>
+        <p>Choose a category to add food.</p>
+        <div id="categories"></div>
+        <details id="shelf" hidden>
+          <summary>
+            Foods <small id="shelf-total"></small
+            ><span class="toggle" aria-hidden="true"></span>
+          </summary>
+          <label class="shelf-filter"
+            >Show
+            <select id="shelf-category">
+              <option value="all">All foods</option>
+              <option value="0">Main dishes</option>
+              <option value="1">Sides</option>
+              <option value="2">Drinks</option>
+            </select></label
+          >
+          <div id="shelf-list"></div>
+        </details>
+      </section>
+    </dialog>
+    <dialog id="allocation" aria-labelledby="splitTitle">
+      <div class="head">
+        <h2 id="splitTitle">Daily budget</h2>
+        <button class="close" data-action="close" aria-label="Cancel">×</button>
+      </div>
+      <form id="shares">
+        <label class="name"
+          >Daily limit in pesos<input
+            id="budget"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step=".01"
+            max="5000"
+            placeholder="No limit"
+        /></label>
+        <div id="previewBar"></div>
+        <div class="presets">
+          <button type="button" data-action="default">30% / 40% / 30%</button
+          ><button type="button" data-action="even">Split evenly</button>
+        </div>
+        <div id="shareFields"></div>
+        <p id="validation" aria-live="polite"></p>
+        <p class="hint">
+          Shuffle stays within a meal’s share. Shuffle day can move money
+          between meals while keeping the daily limit.
+        </p>
+        <button class="submit" type="submit">Save budget</button>
+      </form>
+    </dialog>
     <dialog id="food-modal" aria-labelledby="modal-title">
       <form id="insert">
         <div class="head">
