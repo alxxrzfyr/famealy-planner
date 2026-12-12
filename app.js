@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 const byId = (id) => document.getElementById(id);
 const labels = ["Main dish", "Side dish", "Drink"];
 const periods = ["breakfast", "lunch", "dinner"];
@@ -133,48 +133,6 @@ if (typeof themeMedia.addEventListener === "function") {
   themeMedia.addListener(onSystemThemeChange);
 }
 syncThemeUI(getCurrentTheme());
-function starterMenus() {
-  const recipes = {
-    toast: ["Egg toast", 55],
-    pancakes: ["Pancakes", 65],
-    katsu: ["Chicken katsu", 95],
-    salmon: ["Grilled salmon", 105],
-    sushi: ["Maki rolls", 85],
-    rice: ["Garlic rice", 20],
-    cucumber: ["Cucumber salad", 25],
-    tomato: ["Caprese salad", 35],
-    apple: ["Apple slices", 20],
-    juice: ["Orange juice", 30],
-    coffee: ["Café latte", 45],
-    milk: ["Fresh milk", 25],
-    tea: ["Iced tea", 20],
-  };
-  function food(id) {
-    const [name, pesos] = recipes[id];
-    return { name, cents: pesos * 100, photo: "assets/foods/" + id + ".webp" };
-  }
-  function meal(...categories) {
-    return categories.map((row) => row.split(" ").map(food));
-  }
-  return {
-    breakfast: meal(
-      "toast pancakes sushi katsu",
-      "apple rice cucumber tomato",
-      "coffee juice tea milk",
-    ),
-    lunch: meal(
-      "katsu salmon sushi toast",
-      "cucumber tomato rice apple",
-      "juice coffee tea milk",
-    ),
-    dinner: meal(
-      "salmon sushi katsu toast",
-      "rice tomato cucumber apple",
-      "tea juice milk coffee",
-    ),
-  };
-}
-
 function loadMenus() {
   const empty = () => [[], [], []];
   const result = Object.fromEntries(periods.map((period) => [period, empty()]));
@@ -192,7 +150,7 @@ function loadMenus() {
       }
     } else {
       const legacy = JSON.parse(localStorage.getItem("mealcombo.foods.v1"));
-      if (legacy === null) return starterMenus();
+      if (legacy === null) return result;
       if (
         Array.isArray(legacy) &&
         legacy.length === 3 &&
