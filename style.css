@@ -660,7 +660,7 @@ input[type="checkbox"] {
 }
 
 @media (hover: hover) {
-  button:enabled:hover,
+  button:enabled:hover:where(:not(.foodTile)),
   a:hover {
     transform: translateY(-1px);
     filter: brightness(0.97);
@@ -1469,18 +1469,6 @@ main {
 }
 
 @media (hover: hover) {
-  .meal .foodTile:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      0 4px 12px #13133110,
-      0 0 0 1px color-mix(in srgb, var(--tone) 24%, transparent);
-    filter: none;
-  }
-
-  .foodTile:hover img {
-    transform: scale(1.075) rotate(-4deg);
-  }
-
   .mealMoney:hover,
   .mealFoot button:not(.random):hover {
     color: var(--tone);

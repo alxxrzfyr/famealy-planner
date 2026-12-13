@@ -1,184 +1,152 @@
-# FaMEALy Planner
+# faMealy Planner
 
-FaMEALy Planner is a responsive meal-planning and combinatorics application for
-breakfast, lunch, and dinner. It lets a user build a personal food menu, choose
-one main dish, side dish, and drink for each meal time, split a daily peso
-budget, shuffle selections, and inspect the counting formulas behind the
-available choices.
+Plan breakfast, lunch, and dinner with one daily budget. Save your foods,
+compare meal costs, and see how many meals you can make.
 
-The application has no build step and no runtime package dependencies. It runs
-as static HTML, CSS, and JavaScript in a modern browser.
+## Start the app
 
-## Features
+Open [index.html](index.html) in a browser. The app includes its fonts, icons,
+and math library. You can use it offline without a build step.
 
-- Separate food menus for breakfast, lunch, and dinner
-- Custom main dishes, sides, and drinks
-- Optional food photos and estimated peso prices
-- Free (₱0.00) food entries
-- Daily budget with default or custom meal allocations
-- Whole-day and one-meal budget-aware shuffling
-- Previous-selection history
-- Fundamental Counting Principle
-- Exact permutation and combination calculations using `BigInt`
-- KaTeX-rendered equations
-- Light and dark themes
-- Responsive layouts for phones, tablets, and desktop screens
-- Browser storage with graceful handling when storage is unavailable
-
-## Run Locally
-
-Because the project is static, it can be opened directly through `index.html`.
-For consistent browser behavior and the least trouble with local storage,
-ES modules, or future asset paths, serve the directory with a local HTTP server.
-
-### Python
+For local development, start an HTTP server in the project folder.
 
 ```sh
-python -m http.server 8000
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open <http://localhost:8000>.
+If you use Node.js, you can also run `npx serve .`.
 
-### Node.js
+Open [the local app](http://127.0.0.1:8000) for the Python server. For
+`serve`, use the address in the terminal. Use the same browser and address
+each time to access your saved menu.
 
-If a static server tool is already installed:
+## Plan your first meal
+
+1. Select **Add main dish** under **Breakfast**.
+2. Enter a name and a price in pesos. Select **Free** if the price is zero.
+3. Add a photo if you want one. Use a JPG, PNG, or WebP file up to 12 MB.
+4. Select **Add to menu**.
+5. Add a side dish and a drink to complete the meal.
+6. Repeat these steps for lunch and dinner.
+
+Select a food on a card to change your choice. Open **My menu** to edit or
+delete a saved food. Each meal has its own menu.
+
+### Set the budget
+
+Select **Edit split**. Enter a daily limit of up to ₱5,000.
+Use the default split, select **Split evenly**, or enter each amount.
+The three amounts must add up to the daily limit. Select **Save budget**.
+
+The initial daily limit is ₱500.
+
+| Meal      | Share | Amount |
+| --------- | ----: | -----: |
+| Breakfast |   30% |   ₱150 |
+| Lunch     |   40% |   ₱200 |
+| Dinner    |   30% |   ₱150 |
+
+Clear the daily limit and save to remove the spending limit.
+
+### Change the plan
+
+| Control         | Result                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| **Shuffle**     | Changes one meal within its share of the budget.                                                |
+| **Shuffle day** | Changes complete meals and can move money between them. The total stays within the daily limit. |
+| **Previous**    | Restores the previous selection after a shuffle.                                                |
+
+### Change the display
+
+Use the theme button in the header to switch between light and dark mode.
+In dark mode, move **Brightness** to adjust the text, colors, and photos.
+This control only changes the app.
+
+## Check the calculations
+
+Open **Computations** and select a meal. The panel shows the steps for each
+calculation. It counts the foods in that menu, regardless of the budget.
+
+For example, a menu has two main dishes, two side dishes, and two drinks.
+Select three foods to compare the results.
+
+| Calculation    | Rule                                                 | Example   | Result |
+| -------------- | ---------------------------------------------------- | --------- | -----: |
+| Possible meals | Choose one food from each category.                  | 2 × 2 × 2 |      8 |
+| Permutations   | Choose three different foods. Order matters.         | 6 × 5 × 4 |    120 |
+| Combinations   | Choose three different foods. Count each group once. | 120 ÷ 3!  |     20 |
+
+For a menu with `n` foods and a selection of `r` foods, the app uses these
+formulas.
+
+```text
+P(n, r) = n! / (n - r)!
+C(n, r) = P(n, r) / r!
+```
+
+The app uses `BigInt` for exact counts and KaTeX to display the equations.
+
+## Saved data
+
+The app uses the browser's `localStorage`. A new menu is empty.
+Reloading the page selects the first food in each category and clears the
+shuffle history. It keeps the saved foods and settings.
+
+| Storage key                | Data                                                |
+| -------------------------- | --------------------------------------------------- |
+| `mealcombo.foods.v2`       | Menus, food names, prices in centavos, and photos   |
+| `mealcombo.dailyBudget.v1` | Daily limit in pesos or an empty value for no limit |
+| `mealcombo.split.v1`       | Three weights for the budget split                  |
+| `mealcombo.theme.v1`       | Light or dark mode                                  |
+| `mealcombo.brightness.v1`  | Dark mode brightness from 0 to 100                  |
+
+If the browser blocks storage or runs out of space, food changes can fail.
+Allow site storage or use a smaller photo. Clearing site data removes the
+saved menu.
+
+## Project files
+
+| File                               | Purpose                                                     |
+| ---------------------------------- | ----------------------------------------------------------- |
+| [index.html](index.html)           | Page structure, accessible labels, and dialogs              |
+| [style.css](style.css)             | Layout, forms, responsive rules, and motion                 |
+| [scrapbook.css](scrapbook.css)     | Paper texture, recipe cards, typography, and theme colors   |
+| [app.js](app.js)                   | Menu data, photos, theme settings, and daily shuffle        |
+| [computations.js](computations.js) | Meal counts, permutations, combinations, and equations      |
+| [board.js](board.js)               | Meal cards, budget split, and single-meal shuffle           |
+| [assets/](assets/)                 | Local fonts, paper texture, logo, Phosphor icons, and KaTeX |
+
+### Maintain the app
+
+- Keep the deferred scripts in the order shown in [index.html](index.html).
+  The board uses the icon helper, the menu state, and the math functions.
+- Keep the three arrays for each meal in this order — main dishes, side
+  dishes, drinks. Store food prices as whole centavos. One peso is 100 centavos.
+- Keep the old menu reader when you change the data format. It loads
+  `mealcombo.foods.v1` into lunch if the browser has no version 2 menu.
+- Keep the license files with the local assets. The project includes
+  [Phosphor icons](assets/phosphor/LICENSE) and [Caveat](assets/caveat-LICENSE.txt).
+- Keep design studies in `/prototypes/`. Git ignores this folder.
+  The app runs without it.
+
+### Test a change
+
+Run the syntax checks from the project folder.
 
 ```sh
-npx serve .
+node --check assets/phosphor/icons.js
+node --check app.js
+node --check computations.js
+node --check board.js
 ```
 
-Open the local address printed in the terminal.
+Use a separate browser profile for test data.
 
-No dependency installation is required for the application itself.
-
-## Project Structure
-
-```text
-index.html          Semantic page markup and native dialog elements
-style.css           Design system, themes, layouts, and responsive rules
-app.js              Shared state, menu storage, food editor, and theme logic
-board.js            Meal-board rendering, budgets, allocation, and shuffling
-computations.js     Counting, permutation, combination, and KaTeX rendering
-assets/             Local fonts, logo assets, and the KaTeX distribution
-README.md           Project documentation
-.gitignore          Local OS and editor exclusions
-```
-
-The scripts are intentionally classic scripts loaded with `defer`. Their load
-order is significant:
-
-1. `app.js` creates shared state and helper functions.
-2. `computations.js` renders the combinatorics panel.
-3. `board.js` renders the interactive meal board and uses the shared state.
-
-## How It Works
-
-### Menus and selections
-
-Each meal time stores exactly three arrays:
-
-```text
-[main dishes, side dishes, drinks]
-```
-
-A food entry contains a display name, optional image data, and a price stored in
-centavo units (`₱1.00 = 100`). Food entries and the selected meal state are kept
-in browser storage. New browser sessions start with empty menus unless a menu
-has already been saved.
-
-### Budgeting
-
-The default daily split is 30% breakfast, 40% lunch, and 30% dinner. The budget
-dialog can replace that split with fixed peso allocations or an even split.
-Allocated amounts are validated in centavo units and must equal the daily limit.
-
-The shuffle controls support both of these modes:
-
-- **Shuffle one meal:** stays within that meal's allocated share.
-- **Shuffle day:** can change multiple meals while keeping the daily total within the configured limit.
-
-When no daily limit is set, shuffling no longer imposes a peso cap.
-
-### Combinatorics
-
-For `m` main dishes, `s` side dishes, and `d` drinks, the Fundamental Counting
-Principle gives:
-
-```text
-N = m × s × d
-```
-
-For a full menu containing `n = m + s + d` foods, picking `r` foods gives:
-
-```text
-P(n, r) = n! / (n - r)!           permutations
-C(n, r) = n! / (r! (n - r)!)      combinations
-```
-
-Permutations treat `AB` and `BA` as different arrangements. Combinations count
-that pair once. Calculations use `BigInt` so intermediate factorial values remain
-exact rather than being affected by floating-point rounding.
-
-## Browser Storage
-
-The application uses `localStorage` with the following key groups:
-
-| Key                        | Purpose                                  |
-| -------------------------- | ---------------------------------------- |
-| `mealcombo.foods.v2`       | Saved breakfast, lunch, and dinner menus |
-| `mealcombo.dailyBudget.v1` | Saved daily peso limit                   |
-| `mealcombo.split.v1`       | Saved meal allocation weights            |
-| `mealcombo.theme.v1`       | Saved light or dark theme choice         |
-
-The app also recognizes the earlier `mealcombo.foods.v1` menu shape and migrates
-that data into the lunch menu when no version 2 data exists.
-
-Storage access is guarded with `try/catch` blocks. If browser storage is blocked,
-available menu operations continue for the current session where possible.
-
-## Browser and Accessibility Notes
-
-The interface targets current versions of Chrome, Edge, Firefox, and Safari.
-Native `<dialog>` elements, radio controls, visible focus states, live status
-regions, and labeled form controls provide the main interaction and
-accessibility structure.
-
-CSS features such as `light-dark()`, `color-mix()`, `:has()`, container-relative
-units, details content transitions, and view transitions are used when supported.
-A reduced-motion media query and JavaScript fallbacks preserve usability in
-browsers or environments where animations are disabled.
-
-## Maintenance Guide
-
-- Update category labels in the `labels` array in `app.js`.
-- Update meal names and radio values in the `periods` and `periodNames` structures
-  in `app.js`.
-- Keep storage data in peso cents rather than floating-point pesos.
-- Preserve the three-array menu shape when changing menu serialization.
-- Keep the app.js, computations.js, and board.js defer-script order in
-  `index.html` unless the load architecture is redesigned.
-- Keep markup and JavaScript identifiers aligned when changing dialog or button
-  element IDs.
-- Test both the empty state and populated state after menu or budget changes.
-
-## Verification Checklist
-
-Before submission or deployment, verify the following:
-
-1. JavaScript syntax:
-
-   ```sh
-   node --check app.js
-   node --check board.js
-   node --check computations.js
-   ```
-
-2. Open the app through an HTTP server.
-3. Add, edit, and delete foods in all three categories.
-4. Mark a food as free and verify that the price becomes ₱0.00.
-5. Set a daily budget and try default, even, and custom splits.
-6. Shuffle one meal and the full day.
-7. Verify the permutation, combination, and possible-meal counts.
-8. Test both themes and system-theme changes.
-9. Test narrow phone, tablet, and desktop widths for overflow.
-10. Test with browser storage and local image uploads disabled or restricted.
+1. Check the empty board. Add a paid food, a free food, and a photo.
+2. Edit a food, delete another food, and reload the page. Check the menu.
+3. Try the default, even, and custom budget splits. Check an invalid total.
+4. Shuffle one meal and the full day. Select **Previous** after each shuffle.
+5. Check the three results in the example above.
+6. Test both themes on a phone, a tablet, and a desktop. Check the brightness slider.
+7. Use the keyboard to open and close each dialog. Check focus and reduced motion.
+8. Block browser storage and check that the app reports a failed save.

@@ -20,6 +20,7 @@ const MAX_BUDGET_DIGITS = 4;
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const themeKey = "mealcombo.theme.v1";
+const brightnessKey = "mealcombo.brightness.v1";
 const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
 let themeTimer = null;
 
@@ -44,7 +45,7 @@ function syncThemeUI(theme) {
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "#101017" : "#f7f8fc");
+    meta.setAttribute("content", theme === "dark" ? "#18171b" : "#ffffff");
   }
   const toggle = byId("theme-toggle");
   if (toggle) {
@@ -138,6 +139,27 @@ function setTheme(
     if (themeTransition !== transition) return;
     themeTransition = null;
     root.classList.remove("theme-vt");
+  });
+}
+
+const brightness = byId("brightness");
+if (brightness) {
+  const applyBrightness = () => {
+    document.documentElement.style.setProperty(
+      "--level",
+      brightness.value + "%",
+    );
+  };
+  try {
+    const saved = localStorage.getItem(brightnessKey);
+    if (saved !== null) brightness.value = saved;
+  } catch {}
+  applyBrightness();
+  brightness.addEventListener("input", applyBrightness);
+  brightness.addEventListener("change", () => {
+    try {
+      localStorage.setItem(brightnessKey, brightness.value);
+    } catch {}
   });
 }
 
@@ -649,7 +671,11 @@ labels.forEach((label, i) => {
   const button = document.createElement("button");
   button.className = "slot";
   button.setAttribute("aria-label", `Add ${label.toLowerCase()}`);
-  button.innerHTML = `<span class="plus" aria-hidden="true">+</span><strong>${label}</strong><small id="count${i}"></small>`;
+  button.innerHTML = `
+    <span class="plus" aria-hidden="true">+</span>
+    <strong>${label}</strong>
+    <small id="count${i}"></small>
+  `;
   button.addEventListener("click", () => openFood(i));
   byId("categories").append(button);
 });

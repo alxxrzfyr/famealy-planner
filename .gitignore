@@ -6,3 +6,6 @@ desktop.ini
 # Editor settings
 .vscode/
 .idea/
+
+# Local design studies
+/prototypes/

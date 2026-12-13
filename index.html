@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f8fc" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Plan breakfast, lunch, and dinner from a personal menu, split a daily budget, and see the counting, permutation, and combination math behind your choices."
@@ -21,14 +21,17 @@
         document.documentElement.dataset.theme = theme;
         document
           .querySelector('meta[name="theme-color"]')
-          ?.setAttribute("content", theme === "dark" ? "#101017" : "#f7f8fc");
+          ?.setAttribute("content", theme === "dark" ? "#18171b" : "#ffffff");
       })();
     </script>
-    <title>FaMEALy Planner</title>
+    <title>faMealy Planner</title>
     <link rel="icon" href="assets/meal-mark.svg" />
     <link rel="stylesheet" href="assets/katex/katex.min.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="assets/phosphor/icons.css" />
+    <link rel="stylesheet" href="scrapbook.css" />
     <script defer src="assets/katex/katex.min.js"></script>
+    <script defer src="assets/phosphor/icons.js"></script>
     <script defer src="app.js"></script>
     <script defer src="computations.js"></script>
     <script defer src="board.js"></script>
@@ -36,60 +39,47 @@
 
   <body>
     <header>
-      <a class="brand" href="./index.html" aria-label="FaMEALy Planner home">
+      <a class="brand" href="./index.html" aria-label="faMealy Planner home">
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 48 48"
-          fill="currentColor"
+          viewBox="0 0 64 64"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path
-            d="M4 23c-1.7 0-2.7 1.4-2.2 3C5.4 37 12 42 24 42s18.6-5 22.2-16c.5-1.6-.5-3-2.2-3H4Z"
-          />
-          <path d="M4 19C5 11 10 6 17 5c0 8-5 14-13 14Z" fill="#ffad37" />
-          <path d="M17 19C19 6 26 2 34 2c-1 10-7 17-17 17Z" fill="#32b984" />
-          <path d="M31 19c2-8 7-10 14-10-1 7-5 10-14 10Z" fill="#957afa" />
-          <path
-            d="M12 28q2 5 8 6"
-            fill="none"
-            stroke="#fff"
-            stroke-linecap="round"
-            stroke-width="3"
-          />
+          <g
+            stroke="currentColor"
+            stroke-width="3.5"
+            transform="rotate(-10 32 32)"
+          >
+            <path
+              fill="var(--panel)"
+              d="M6 11Q21 7 32 16Q44 7 58 11V53Q41 49 32 57Q20 49 6 53ZM32 16V56"
+            />
+            <path d="M12 22L25 24M12 30L25 32M12 38L23 40" />
+            <path
+              stroke="var(--heart)"
+              fill="var(--heart)"
+              d="M45 40Q30 24 42 24L45 27Q54 17 53 29Z"
+            />
+          </g>
         </svg>
-        <span>FaMEALy</span>
+        <span>faMealy</span>
       </a>
       <nav>
         <button id="browse" aria-label="My menu" data-action="browse">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.8"
-          >
-            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
-          </svg>
+          <i class="ph ph-notebook" aria-hidden="true"></i>
           <span>My menu</span>
         </button>
         <a class="jump" href="#computation" aria-label="View computations">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.8"
-          >
-            <path
-              d="M5 2h14q1 0 1 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 1-2ZM8 7h8M8 11h.1m4 0h.1m4 0h.1M8 15h.1m4 0h.1m4 0h.1M8 18h.1m4 0h.1m4 0h.1"
-            />
-          </svg>
+          <i class="ph ph-calculator" aria-hidden="true"></i>
           <span>Computations</span>
         </a>
+        <label class="night-level">
+          <span>Brightness</span>
+          <input id="brightness" type="range" min="0" max="100" value="32" />
+        </label>
         <button
           id="theme-toggle"
           class="theme-toggle"
@@ -98,37 +88,9 @@
           aria-pressed="false"
           title="Toggle color theme"
         >
-          <span class="theme-icon" aria-hidden="true">
-            <svg
-              class="icon-sun"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-              />
-            </svg>
-            <svg
-              class="icon-moon"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-            </svg>
-          </span>
+          <span class="theme-icon" aria-hidden="true"
+            ><i class="ph ph-theme" aria-hidden="true"></i
+          ></span>
           <span class="theme-label">Dark</span>
         </button>
       </nav>
@@ -139,7 +101,7 @@
         <div class="titlebar">
           <div>
             <div id="date"></div>
-            <h1>Meal board</h1>
+            <h1>Today’s favorites</h1>
           </div>
           <div class="meal-actions">
             <button
@@ -148,32 +110,10 @@
               title="Previous selection"
               aria-label="Previous"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.8"
-              >
-                <path d="M4 5v6h6M4 11a8 8 0 1 1 2 9" />
-              </svg>
+              <i class="ph ph-previous" aria-hidden="true"></i>
             </button>
             <button id="swap" type="button">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.8"
-              >
-                <path
-                  d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3"
-                />
-              </svg>
+              <i class="ph ph-shuffle" aria-hidden="true"></i>
               Shuffle day
             </button>
             <button
@@ -192,7 +132,9 @@
 
       <details id="computation">
         <summary>
-          <span class="math-icon" aria-hidden="true">∑</span>
+          <span class="math-icon" aria-hidden="true"
+            ><i class="ph ph-calculator" aria-hidden="true"></i
+          ></span>
           <span>Computations</span>
           <span class="mathCount" id="summary-count"></span>
           <span class="toggle" aria-hidden="true"></span>
@@ -203,51 +145,17 @@
               <legend>Meal time</legend>
               <label>
                 <input type="radio" name="period" value="breakfast" checked />
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.8"
-                >
-                  <path
-                    d="M2 20h20M4 16h16M7 16a5 5 0 0 1 10 0M12 8V2m-3 3 3-3 3 3M2 10l2 2m18-2-2 2"
-                  />
-                </svg>
+                <i class="ph ph-breakfast" aria-hidden="true"></i>
                 Breakfast
               </label>
               <label>
                 <input type="radio" name="period" value="lunch" />
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.8"
-                >
-                  <path
-                    d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
-                  />
-                </svg>
+                <i class="ph ph-lunch" aria-hidden="true"></i>
                 Lunch
               </label>
               <label>
                 <input type="radio" name="period" value="dinner" />
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.8"
-                >
-                  <path d="M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z" />
-                </svg>
+                <i class="ph ph-dinner" aria-hidden="true"></i>
                 Dinner
               </label>
             </fieldset>
